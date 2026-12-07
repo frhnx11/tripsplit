@@ -358,11 +358,13 @@ export function ExpenseSheet() {
       }
       closeExpense();
       toast(`Deleted ${title}`, {
+        duration: 10_000,
         action: {
           label: "Undo",
           onClick: async () => {
             const r = await restoreExpense({ tripId: trip.id, expenseId: id });
             if (!r.ok) toast.error(r.error);
+            else toast.success(`Restored ${title}`);
           },
         },
       });

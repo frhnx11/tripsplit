@@ -57,7 +57,7 @@ export default function RouteMapInner({ stops }: { stops: StopView[] }) {
         )}
         {located.map(({ s, i }) => (
           <Marker
-            key={s.id}
+            key={`${s.id}:${s.name}`} // title/alt are fixed when Leaflet creates the marker
             position={[s.lat, s.lng]}
             icon={pin(i + 1, i === 0 ? "start" : i === stops.length - 1 ? "end" : "mid")}
             title={s.name}

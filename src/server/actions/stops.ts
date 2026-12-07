@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { stops } from "@/db/schema";
 import { TRAVEL_MODE_SHORT, TRAVEL_MODES } from "@/lib/constants";
 import { stopCreateSchema, stopUpdateSchema } from "@/lib/validation";
-import { geocode } from "@/server/geocode";
+import { geocode, routeContext } from "@/server/geocode";
 import { ActionError, assertMember } from "@/server/session";
 import { afterChange, conflict, run } from "./util";
 
@@ -49,7 +49,7 @@ export async function addStop(input: z.input<typeof stopCreateSchema>) {
       v.lat != null && v.lng != null
         ? { lat: v.lat, lng: v.lng }
         : v.lat === undefined
-          ? await geocode(v.name)
+          ? await geocode(v.name, await routeContext(v.tripId))
           : null;
     const { position, next } = await positionAfter(v.tripId, v.afterStopId);
     // Inserting between A and B: by default A→new uses the same mode as A→B did.
@@ -113,7 +113,7 @@ export async function updateStop(input: z.input<typeof stopUpdateSchema>) {
     let coords: { lat: number | null; lng: number | null } = { lat: current.lat, lng: current.lng };
     if (v.lat !== undefined || v.lng !== undefined)
       coords = { lat: v.lat ?? null, lng: v.lng ?? null };
-    else if (v.name !== current.name) coords = (await geocode(v.name)) ?? { lat: null, lng: null };
+    else if (v.name !== current.name) coords = (await geocode(v.name, await routeContext(v.tripId, v.stopId))) ?? { lat: null, lng: null };
     const updated = await db
       .update(stops)
       .set({
@@ -273,8 +273,9 @@ export async function locateStops(input: { tripId: string }) {
       .from(stops)
       .where(and(eq(stops.tripId, input.tripId), isNull(stops.lat)));
     let found = 0;
+    const route = await routeContext(input.tripId);
     for (const s of missing.slice(0, 12)) {
-      const c = await geocode(s.name);
+      const c = await geocode(s.name, route);
       if (!c) continue;
       found++;
       await db

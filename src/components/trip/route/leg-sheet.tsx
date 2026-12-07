@@ -15,7 +15,11 @@ import { ModePicker } from "./mode-picker";
 /** Edit the journey that arrives at `stopId`: travel mode and duration. */
 export function LegSheet({ stopId, onClose }: { stopId: string | null; onClose: () => void }) {
   const { view, trip } = useTrip();
-  const idx = stopId ? view.stops.findIndex((s) => s.id === stopId) : -1;
+  // Keep the last journey on screen while the sheet animates closed.
+  const [shownId, setShownId] = React.useState(stopId);
+  if (stopId && stopId !== shownId) setShownId(stopId);
+  const activeId = stopId ?? shownId;
+  const idx = activeId ? view.stops.findIndex((s) => s.id === activeId) : -1;
   const to = idx > 0 ? view.stops[idx] : undefined;
   const from = idx > 0 ? view.stops[idx - 1] : undefined;
 
@@ -59,7 +63,7 @@ export function LegSheet({ stopId, onClose }: { stopId: string | null; onClose: 
 
   return (
     <ResponsiveSheet
-      open={Boolean(to)}
+      open={Boolean(stopId && to)}
       onOpenChange={(o) => !o && onClose()}
       title={from && to ? `${from.name} → ${to.name}` : "Journey"}
       description="Pick how the group travels this leg."

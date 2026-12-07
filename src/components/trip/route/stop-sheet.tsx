@@ -44,8 +44,12 @@ function fromStop(stop: StopView | undefined, tz: string): FormState {
   };
 }
 
-export function StopSheet({ target, onClose }: { target: StopSheetTarget; onClose: () => void }) {
+export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTarget; onClose: () => void }) {
   const { view, trip } = useTrip();
+  // Keep showing the last target while the sheet animates closed, so its title doesn't flicker.
+  const [lastTarget, setLastTarget] = React.useState(openTarget);
+  if (openTarget && openTarget !== lastTarget) setLastTarget(openTarget);
+  const target = openTarget ?? lastTarget;
   // Centre of the stops already on the map, to bias place search toward this trip's region.
   const located = view.stops.filter((s) => s.lat != null && s.lng != null);
   const near = located.length
@@ -70,13 +74,13 @@ export function StopSheet({ target, onClose }: { target: StopSheetTarget; onClos
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
 
-  const key = target ? JSON.stringify(target) : "closed";
+  const key = openTarget ? JSON.stringify(openTarget) : "closed";
   const [lastKey, setLastKey] = React.useState(key);
   if (key !== lastKey) {
     setLastKey(key);
-    if (target) {
+    if (openTarget) {
       const base = fromStop(editing, trip.timezone);
-      if (target.kind === "add") base.mode = nextStop?.modeFromPrev ?? null;
+      if (openTarget.kind === "add") base.mode = nextStop?.modeFromPrev ?? null;
       setForm(base);
       setBaseVersion(editing?.version ?? null);
       setError(null);
@@ -133,7 +137,7 @@ export function StopSheet({ target, onClose }: { target: StopSheetTarget; onClos
 
   return (
     <ResponsiveSheet
-      open={Boolean(target)}
+      open={Boolean(openTarget)}
       onOpenChange={(o) => !o && onClose()}
       title={title}
       footer={

@@ -23,7 +23,18 @@ export function useMyPart(expense: ExpenseView) {
 export function ExpenseRow({ expense, showDay = true }: { expense: ExpenseView; showDay?: boolean }) {
   const { me, memberById, money, day, openExpense } = useTrip();
   const payer = memberById.get(expense.paidById);
-  const people = Object.keys(expense.shares).length;
+  const sharers = Object.keys(expense.shares);
+  const people = sharers.length;
+  const nameOf = (id: string) => (id === me.id ? "you" : (memberById.get(id)?.displayName ?? "someone"));
+  // Name one or two people ("for Jay", "for you & Ira"); count bigger groups.
+  const splitText =
+    people === 1 && sharers[0] === expense.paidById
+      ? expense.paidById === me.id
+        ? "for yourself"
+        : "for themselves"
+      : people <= 2
+        ? `for ${sharers.map(nameOf).join(" & ")}`
+        : `split ${people} ways`;
   const mine = useMyPart(expense);
 
   return (
@@ -44,7 +55,7 @@ export function ExpenseRow({ expense, showDay = true }: { expense: ExpenseView; 
         </span>
         <span className="block truncate text-xs font-semibold text-muted-foreground">
           {payer?.id === me.id ? "You" : (payer?.displayName ?? "Someone")} paid ·{" "}
-          {people === 1 ? "1 person" : `split ${people} ways`}
+          {splitText}
           {showDay && ` · ${day(expense.spentOn)}`}
           {expense.originalCurrency && expense.originalAmountMinor != null && (
             <> · paid {formatMoney(expense.originalAmountMinor, expense.originalCurrency)}</>
