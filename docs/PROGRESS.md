@@ -14,7 +14,7 @@ Times are IST, 8 Dec 2026. The deadline is 18:00 today.
   - Add the Azure URL as an authorised origin.
   - Add the redirect `<site>/api/auth/callback/google`.
   - Add `<site>/privacy` in Branding, then publish the app. It is in Testing mode now, so only listed test users can sign in. Guest sign-in works for everyone.
-- **Optional:** a 2-minute demo video (PDF §8.3).
+- **After deploying:** re-run the §5 checks on the live URL (PDF §10.4).
 
 ## Decisions
 - **Join/leave rule:** a person shares costs from their join day through their last day, both inclusive. Days are calendar days in the trip's time zone (default Asia/Kolkata).
@@ -70,16 +70,21 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
   - undo delete, getting-started checklist, demo trip
 - **§7.4:** the FX and Photon requests were forced to fail in the browser; the app degrades gracefully.
 - **Phone width (390 px):** every page has no horizontal overflow, and the screenshots were reviewed.
+- **Extra checks (final pass):**
+  - keyboard and mouse drag reorder on the route, saved across a reload
+  - a non-admin sees read-only settings (the currency select now looks disabled like the other fields)
+  - the balances slider at Day 2 matches the §9 numbers by hand
 
 ### Docs
 - `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
 - `docs/REQUIREMENTS.md`: every line is ☑ except the owner-excluded items.
+- Demo video (PDF §8.3): `docs/demo/tripsplit-demo.webm`, 90 seconds, captioned, recorded from the production build by `scripts/demo-video.mjs`. Sampled frames reviewed by eye.
 
 ### Commits
 Local only, never pushed. The secrets scan of the tree and the full history is clean.
 
 ## Final summary
-Every requirement in `docs/REQUIREMENTS.md` is built and verified, except the items the owner excluded: AI suggestions, Azure deployment, the live-URL re-check of §5, and the optional video. Checks at the final commit:
+Every requirement in `docs/REQUIREMENTS.md` is built and verified, except the items the owner excluded: AI suggestions and Azure deployment. Everything that needs a live URL (the public URL itself and the live re-check of §5) is part of the deployment. The optional demo video is done. Checks at the final commit:
 - `npm run typecheck`, `npm run lint` and `npm test` (32 passing) are clean.
 - `npm run build` succeeds, and the production server was run and clicked through.
 

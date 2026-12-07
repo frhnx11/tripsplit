@@ -26,6 +26,8 @@ It is built for the trips that break simple bill-splitters:
 
 More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expenses, insights, people, at desktop and phone sizes.
 
+**Demo video:** [`docs/demo/tripsplit-demo.webm`](docs/demo/tripsplit-demo.webm) is a 90-second captioned walkthrough of the demo trip: route, adding an expense, balances and the "why" breakdown, the people timeline, and closing the trip for the final report.
+
 ---
 
 ## Features
@@ -202,6 +204,8 @@ Useful scripts:
 | `npm test` | Money-engine unit tests |
 | `npm run typecheck` · `npm run lint` | Type checks and lint |
 | `npm run db:migrate` · `npm run db:studio` | Apply migrations · browse the database |
+| `node scripts/screenshots.mjs docs/screenshots http://localhost:3000` | Re-take the README screenshots (needs Chrome and a running app) |
+| `node scripts/demo-video.mjs docs/demo/tripsplit-demo.webm http://localhost:3000 <ffmpeg>` | Re-record the demo video (needs Chrome, ffmpeg with VP9, and a running app; it adds an expense to a fresh demo copy and closes it) |
 
 ### Environment variables
 
@@ -235,7 +239,7 @@ src/
   server/              server actions, auth/session guards, realtime, geocoding, demo seed
   db/                  Drizzle schema and client
 drizzle/               SQL migrations
-docs/                  problem statement, requirements checklist, design system, progress log, screenshots
+docs/                  problem statement, requirements checklist, design system, progress log, screenshots, demo video
 ```
 
 ## Open-source libraries and boilerplate (declared per PDF §10)

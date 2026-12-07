@@ -116,7 +116,7 @@ export function SettingsView() {
                 value={form.currency}
                 disabled={hasExpenses}
                 onChange={(e) => set("currency", e.target.value)}
-                className="h-11 rounded-xl border-2 border-ink bg-paper px-3 text-base font-semibold disabled:opacity-60 sm:text-sm"
+                className="h-11 rounded-xl border-2 border-ink bg-paper px-3 text-base font-semibold disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 sm:text-sm"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c} value={c}>{c}</option>

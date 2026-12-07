@@ -4,7 +4,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 
 **Status key**
 - ☑ built and verified
-- — excluded by the owner, to be done together later: AI/LLM features and Azure deployment
+- — excluded by the owner, to be done together later: AI/LLM features and Azure deployment. Anything that needs a live URL (4.7.1, the deployed part of 3.5 and 8.1, the live recheck in 10.4) is part of the Azure deployment.
 
 **Columns:** "Where" points at the code. "Verified" says how it was checked.
 
@@ -32,14 +32,14 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 | 4.1.2 | Invite via shareable link or join code | ☑ | `joinCode`, `/join/[code]`, People page (copy, share, QR) | Riya, Karan and Neha joined via link in a second session; QR sheet opened; code entry on `/trips` |
 | 4.1.3 | Join an ongoing trip any time; system records join date/time | ☑ | `joinTrip` (`joinedAt`, `activeFrom`) | Neha joined on Day 4 (default = today); "joined Day 4" shown everywhere; activity "shares costs from Day 4" |
 | 4.1.4 | Mark people left/inactive from a point; not charged for later expenses | ☑ | `setMemberLeft` (`activeUntil`) + engine | Karan marked left after Day 5: not charged for Day 6 auto expenses; warning listing explicit splits that still include him |
-| 4.1.5 | Roles: Trip Admin (manages members + settings) and Member | ☑ | `member.role`, `assertMember({admin})` | Settings and people management admin-only on the server; member sees read-only settings |
+| 4.1.5 | Roles: Trip Admin (manages members + settings) and Member | ☑ | `member.role`, `assertMember({admin})` | Settings and people management admin-only on the server; Neha (member) sees "Only an admin can change trip settings.", every field disabled, no Save button |
 | 4.1.6 | Everyone sees the same data; changes visible to others (real-time bonus) | ☑ | SSE + LISTEN/NOTIFY, refresh on focus | Expense and stop changes appeared in the other session within a second, with "Neha edited Snacks" toasts |
 
 ## §4.2 Route planning
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
 | 4.2.1 | Origin, destination and any number of intermediate stops | ☑ | `stops`, route page | 5-stop §9 route; 4-stop Goa route |
-| 4.2.2 | Add, remove, edit, reorder stops any time, incl. inserting in the middle | ☑ | `addStop/updateStop/deleteStop/moveStop` | Inserted Ajmer between Jaipur and Pushkar; moved up/down; dragged; deleted with confirmation; renamed |
+| 4.2.2 | Add, remove, edit, reorder stops any time, incl. inserting in the middle | ☑ | `addStop/updateStop/deleteStop/moveStop` | Inserted Ajmer between Jaipur and Pushkar; moved up/down; deleted with confirmation; renamed. Goa trip: keyboard drag (Space, ↓, Space on Kolhapur's handle) moved it below Panaji and survived a reload; a mouse drag moved it back; distances and map pins updated both times |
 | 4.2.3 | Mode per journey: car/cab, bus, train, flight, bike/two-wheeler, walking; different per leg | ☑ | `stops.modeFromPrev`, leg sheet (+ ferry, other) | Train/cab/cab/bus set leg by leg; changed one leg's mode |
 | 4.2.4 | Stop has planned arrival/departure date+time, stay duration, notes | ☑ | `arriveAt/departAt/stayMinutes/notes` | Shown on the demo route (screenshot `route-desktop.png`) |
 | 4.2.5 | Route shared by the group; changes visible to all | ☑ | live sync | Karan's session showed Ajmer appear live (§9.5) |
@@ -56,7 +56,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §4.4 Live balances
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.4.1 | Each person's running net balance (owed/owes) at any point in the trip | ☑ | `computeLedger(asOf)`, balances page + "as of" slider | Balances updated after each §9 step; slider replays Day 1…Now; CSV matches the screen |
+| 4.4.1 | Each person's running net balance (owed/owes) at any point in the trip | ☑ | `computeLedger(asOf)`, balances page + "as of" slider | Balances updated after each §9 step; slider at Day 2 showed ₹11,400 spent, Aman gets ₹5,200, Riya owes ₹1,400, Karan owes ₹3,800, Neha "joins Day 4" at ₹0 (matches §9 Days 1–2 by hand); CSV matches the screen |
 
 ## §4.5 End-of-trip analysis (when the trip is closed)
 | # | Requirement | Status | Where | Verified |
@@ -79,7 +79,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §4.7 Deployment
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.7.1 | Live on a public URL with GitHub code linked | — | excluded until the owner is back (production build passes; `output: standalone`) | `npm run build` + `next start` run and clicked through locally |
+| 4.7.1 | Live on a public URL with GitHub code linked | — | Part of the Azure deployment the owner excluded (production build passes; `output: standalone`) | `npm run build` + `next start` run and clicked through locally |
 
 ## §5 Edge cases
 | # | Scenario → expected | Status | Where | Verified |
@@ -124,10 +124,10 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §8 Deliverables
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☑ / — | `/demo` (deploy excluded) | Demo opens in one click with no account |
+| 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☑ / — | `/demo` ☑; the deployed URL is part of the excluded Azure deployment | Demo opens in one click with no account (also shown in the demo video) |
 | 8.2 | README: overview, features, tech stack, setup, env vars, late-joiner + settlement logic, extras list, screenshots | ☑ | `README.md`, `docs/screenshots/` | Every section present; screenshots captured from the production build |
 | 8.2b | `.env.example` | ☑ | `.env.example` | Lists every variable the app reads, with no values |
-| 8.3 | (Optional) 2-min demo video | — | owner | |
+| 8.3 | (Optional) 2-min demo video | ☑ | `docs/demo/tripsplit-demo.webm` (1 min 30 s, captioned, no audio), `scripts/demo-video.mjs` | Recorded from the production build: landing → one-click demo → route → add an expense → balances + Neha's "why" → day-by-day replay → people → close trip → final report. Sampled frames checked by eye; the expense it adds was confirmed saved in the database |
 
 ## §9 Sample scenario (must work exactly as written)
 Walked through end to end in the browser. Aman was in one session, and Riya, Karan and Neha in a second one. Trip `Rajasthan Trip`, 5–10 Dec; today is Day 4.
@@ -150,4 +150,4 @@ Walked through end to end in the browser. Aman was in one session, and Riya, Kar
 | 10.1 | Open-source libraries and boilerplate declared | ☑ | README "Open-source libraries and boilerplate" | Checked against `package.json`; unused packages removed |
 | 10.2 | No exposed keys or secrets in the repo | ☑ | `.gitignore`; secrets only in `.env.local` | `git grep` for the DB password, OAuth secret and client IDs is clean |
 | 10.3 | Extra features work and are listed in the README | ☑ | README "Extra features" | Each one exercised (§6 table above) |
-| 10.4 | Section 5 scenarios pass on the live site | ☑ / — | | All pass locally (§5 table); recheck on the live URL after deployment |
+| 10.4 | Section 5 scenarios pass on the live site | ☑ / — | | All pass locally (§5 table). The live-site recheck needs the deployment, so it belongs to the excluded Azure step |
