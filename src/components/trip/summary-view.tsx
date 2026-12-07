@@ -25,7 +25,13 @@ export function SummaryView() {
     [ledger, trip.startDate, trip.endDate],
   );
   const [confirm, setConfirm] = React.useState<"close" | "reopen" | null>(null);
-  const name = (id: string) => (id === me.id ? "You" : (memberById.get(id)?.displayName ?? "Someone"));
+  // The report is meant to be shared or printed, so it uses real names ("(you)" only on screen).
+  const name = (id: string) => (
+    <>
+      {memberById.get(id)?.displayName ?? "Someone"}
+      {id === me.id && <span className="font-semibold text-muted-foreground print:hidden"> (you)</span>}
+    </>
+  );
   const activeDays = a.byDay.filter((d) => d.amount > 0).length;
   // Only crown someone when they're strictly ahead: a tie gets no badge.
   const leader = (key: "share" | "paid") => {
@@ -163,7 +169,7 @@ export function SummaryView() {
                 {a.transfers.map((t) => (
                   <li key={`${t.fromId}-${t.toId}`} className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5">
                     <span className="flex-1 font-bold">
-                      {name(t.fromId)} {t.fromId === me.id ? "pay" : "pays"} {name(t.toId)}
+                      {name(t.fromId)} pays {name(t.toId)}
                     </span>
                     <span className="money text-lg font-extrabold">{money(t.amountMinor)}</span>
                   </li>

@@ -89,7 +89,7 @@ export function NumbersTable({
   rows: (string | number)[][];
 }) {
   return (
-    <details className="mt-3 text-sm">
+    <details className="mt-3 text-sm print:hidden">
       <summary className="cursor-pointer text-xs font-bold text-cobalt-deep select-none">
         Show numbers
       </summary>
@@ -143,9 +143,10 @@ export function CategoryDonut({
     null,
   );
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,15rem)_1fr]">
-        <div className="relative mx-auto aspect-square w-full max-w-60">
+    <div className="@container flex flex-col gap-4">
+      {/* Side by side only when the card itself is wide enough (it may sit in a narrow column). */}
+      <div className="grid grid-cols-1 items-center gap-4 @md:grid-cols-[minmax(0,13rem)_1fr]">
+        <div className="relative mx-auto aspect-square w-full max-w-52">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
