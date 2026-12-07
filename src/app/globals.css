@@ -111,12 +111,12 @@
   --ring: var(--cobalt);
 
   /* Expense categories: stay, food, transport, activities, shopping, other */
-  --chart-1: var(--pop-lilac);
-  --chart-2: var(--tangerine);
-  --chart-3: var(--cobalt);
-  --chart-4: var(--pop-mint);
-  --chart-5: var(--pop-pink);
-  --chart-6: var(--pop-yellow);
+  --chart-1: #6a4ce2;
+  --chart-2: #f47230;
+  --chart-3: #2b3fe0;
+  --chart-4: #00b894;
+  --chart-5: #f2a600;
+  --chart-6: #e24d8b;
 
   --radius: 1rem;
 }
@@ -124,6 +124,10 @@
 @layer base {
   * {
     @apply border-border outline-ring/60;
+  }
+  /* Fieldsets default to min-width: min-content, which lets scrolling rows overflow forms. */
+  fieldset {
+    min-width: 0;
   }
   html {
     @apply font-sans;
@@ -174,4 +178,32 @@
 @utility money {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+}
+
+/* Map tiles: a touch warmer and quieter so stickers and the route stand out. */
+.leaflet-tile-pane {
+  filter: saturate(0.55) sepia(0.12) contrast(0.96);
+}
+.leaflet-container {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+}
+
+@media print {
+  aside,
+  nav,
+  header,
+  .leaflet-control-container {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+/* Swipeable chip rows: keep scrolling, hide the bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

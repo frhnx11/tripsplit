@@ -1,12 +1,13 @@
 "use server";
 
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 import { z } from "zod";
 import { db } from "@/db";
 import { stops } from "@/db/schema";
 import { TRAVEL_MODE_SHORT, TRAVEL_MODES } from "@/lib/constants";
 import { stopCreateSchema, stopUpdateSchema } from "@/lib/validation";
+import { geocode } from "@/server/geocode";
 import { ActionError, assertMember } from "@/server/session";
 import { afterChange, conflict, run } from "./util";
 
@@ -38,6 +39,8 @@ export async function addStop(input: z.input<typeof stopCreateSchema>) {
   return run(async () => {
     const v = stopCreateSchema.parse(input);
     const { user } = await assertMember(v.tripId);
+    const coords =
+      v.lat != null && v.lng != null ? { lat: v.lat, lng: v.lng } : v.lat === undefined ? await geocode(v.name) : null;
     const { position, next } = await positionAfter(v.tripId, v.afterStopId);
     // Inserting between A and B: by default A→new uses the same mode as A→B did.
     const mode = v.modeFromPrev !== undefined ? v.modeFromPrev : (next?.modeFromPrev ?? null);
@@ -47,8 +50,8 @@ export async function addStop(input: z.input<typeof stopCreateSchema>) {
         tripId: v.tripId,
         name: v.name,
         position,
-        lat: v.lat ?? null,
-        lng: v.lng ?? null,
+        lat: coords?.lat ?? null,
+        lng: coords?.lng ?? null,
         arriveAt: toDate(v.arriveAt),
         departAt: toDate(v.departAt),
         stayMinutes: v.stayMinutes ?? null,
@@ -59,6 +62,8 @@ export async function addStop(input: z.input<typeof stopCreateSchema>) {
         updatedById: user.id,
       })
       .returning();
+    // The stop after the new one now has a different (shorter) journey: its old duration no longer applies.
+    if (next) await db.update(stops).set({ legMinutes: null }).where(eq(stops.id, next.id));
     // A new first stop: the old first stop now needs an arriving mode.
     if (v.afterStopId === null && next && next.modeFromPrev === null && v.modeFromPrev) {
       await db.update(stops).set({ modeFromPrev: v.modeFromPrev }).where(eq(stops.id, next.id));
@@ -77,19 +82,28 @@ export async function updateStop(input: z.input<typeof stopUpdateSchema>) {
   return run(async () => {
     const v = stopUpdateSchema.parse(input);
     const { user } = await assertMember(v.tripId);
+    const [current] = await db
+      .select({ name: stops.name, lat: stops.lat, lng: stops.lng })
+      .from(stops)
+      .where(and(eq(stops.id, v.stopId), eq(stops.tripId, v.tripId)));
+    if (!current) throw new ActionError("That stop was removed by someone else", "conflict");
+    // Coordinates: explicit values win; a renamed stop is looked up again; otherwise keep.
+    let coords: { lat: number | null; lng: number | null } = { lat: current.lat, lng: current.lng };
+    if (v.lat !== undefined || v.lng !== undefined) coords = { lat: v.lat ?? null, lng: v.lng ?? null };
+    else if (v.name !== current.name) coords = (await geocode(v.name)) ?? { lat: null, lng: null };
     const updated = await db
       .update(stops)
       .set({
         name: v.name,
-        lat: v.lat ?? null,
-        lng: v.lng ?? null,
+        lat: coords.lat,
+        lng: coords.lng,
         arriveAt: toDate(v.arriveAt),
         departAt: toDate(v.departAt),
         stayMinutes: v.stayMinutes ?? null,
         notes: v.notes ?? null,
         ...(v.modeFromPrev !== undefined ? { modeFromPrev: v.modeFromPrev } : {}),
-        legMinutes: v.legMinutes ?? null,
-        legNotes: v.legNotes ?? null,
+        ...(v.legMinutes !== undefined ? { legMinutes: v.legMinutes } : {}),
+        ...(v.legNotes !== undefined ? { legNotes: v.legNotes } : {}),
         updatedById: user.id,
         version: sql`${stops.version} + 1`,
       })
@@ -150,8 +164,9 @@ export async function moveStop(input: z.input<typeof moveSchema>) {
     const v = moveSchema.parse(input);
     const { user } = await assertMember(v.tripId);
     if (v.afterStopId === v.stopId) return null;
-    const list = (await orderedStops(v.tripId)).filter((s) => s.id !== v.stopId);
-    const moving = (await orderedStops(v.tripId)).find((s) => s.id === v.stopId);
+    const before = await orderedStops(v.tripId);
+    const list = before.filter((s) => s.id !== v.stopId);
+    const moving = before.find((s) => s.id === v.stopId);
     if (!moving) throw new ActionError("That stop was removed by someone else", "conflict");
     let prevPos: string | null = null;
     let nextPos: string | null = list[0]?.position ?? null;
@@ -164,11 +179,17 @@ export async function moveStop(input: z.input<typeof moveSchema>) {
       nextPos = list[j]?.position ?? null;
     }
     const position = generateKeyBetween(prevPos, nextPos);
+    // Journeys whose start changes: the moved stop's own, the stop after its old place, the stop after its new place.
+    const oldIdx = before.findIndex((s) => s.id === v.stopId);
+    const changed = [v.stopId, before[oldIdx + 1]?.id, list.find((s) => s.position === nextPos)?.id].filter(
+      (id): id is string => Boolean(id),
+    );
     await db
       .update(stops)
       .set({ position, version: sql`${stops.version} + 1`, updatedById: user.id })
       .where(eq(stops.id, v.stopId));
-    // Make sure the new first stop has no arriving mode, and the old first gets one if needed.
+    await db.update(stops).set({ legMinutes: null }).where(inArray(stops.id, changed));
+    // The new first stop has no journey before it.
     const after = await orderedStops(v.tripId);
     if (after[0] && after[0].modeFromPrev !== null) {
       await db.update(stops).set({ modeFromPrev: null }).where(eq(stops.id, after[0].id));
@@ -191,6 +212,7 @@ export async function deleteStop(input: { tripId: string; stopId: string }) {
       .delete(stops)
       .where(and(eq(stops.id, input.stopId), eq(stops.tripId, input.tripId)))
       .returning({ name: stops.name });
+    if (list[idx + 1]) await db.update(stops).set({ legMinutes: null }).where(eq(stops.id, list[idx + 1].id));
     if (idx === 0) {
       // The next stop becomes the start: it no longer has an arriving journey.
       const [newFirst] = await db
@@ -203,5 +225,25 @@ export async function deleteStop(input: { tripId: string; stopId: string }) {
     }
     await afterChange(input.tripId, user, "stop.delete", `${user.name} removed ${removed?.name ?? "a stop"}`);
     return null;
+  });
+}
+
+/** Fill in map coordinates for stops that have none (best effort, admin or member). */
+export async function locateStops(input: { tripId: string }) {
+  return run(async () => {
+    const { user } = await assertMember(input.tripId);
+    const missing = await db
+      .select({ id: stops.id, name: stops.name })
+      .from(stops)
+      .where(and(eq(stops.tripId, input.tripId), isNull(stops.lat)));
+    let found = 0;
+    for (const s of missing.slice(0, 12)) {
+      const c = await geocode(s.name);
+      if (!c) continue;
+      found++;
+      await db.update(stops).set({ lat: c.lat, lng: c.lng }).where(and(eq(stops.id, s.id), isNull(stops.lat)));
+    }
+    if (found) await afterChange(input.tripId, user, "stop.locate", `${user.name} placed ${found} stop${found > 1 ? "s" : ""} on the map`);
+    return { found, missing: missing.length };
   });
 }

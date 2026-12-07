@@ -15,14 +15,28 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   CATEGORIES,
   CATEGORY_COLOR,
+  CURRENCIES,
   CATEGORY_LABEL,
   SPLIT_TYPE_LABEL,
   SPLIT_TYPES,
   type Category,
   type SplitType,
 } from "@/lib/constants";
-import { computeShares, isActiveOn, minorDigits, parseAmount, SplitError, toInputValue } from "@/lib/money";
-import { createExpense, deleteExpense, restoreExpense, updateExpense } from "@/server/actions/expenses";
+import {
+  computeShares,
+  convertMinor,
+  isActiveOn,
+  minorDigits,
+  parseAmount,
+  SplitError,
+  toInputValue,
+} from "@/lib/money";
+import {
+  createExpense,
+  deleteExpense,
+  restoreExpense,
+  updateExpense,
+} from "@/server/actions/expenses";
 import type { ExpenseView, MemberView } from "@/server/trip-data";
 import { cn } from "cn";
 import { useTrip } from "./trip-provider";
@@ -38,7 +52,12 @@ const QUICK_TITLES: { title: string; category: Category }[] = [
 ];
 
 interface FormState {
+  /** Typed amount, in `currency`. */
   amount: string;
+  /** Currency actually paid in; the trip currency unless it was paid abroad. */
+  currency: string;
+  /** 1 `currency` = rate × trip currency (decimal string). */
+  rate: string;
   title: string;
   category: Category;
   spentOn: string;
@@ -60,6 +79,8 @@ function initialState(
   if (!expense) {
     return {
       amount: "",
+      currency,
+      rate: "",
       title: "",
       category: "food",
       spentOn: defaults.spentOn,
@@ -79,8 +100,13 @@ function initialState(
     else if (expense.splitType === "percent") values[s.memberId] = String(s.value / 100);
     else values[s.memberId] = String(s.value);
   }
+  const foreign = expense.originalCurrency && expense.originalAmountMinor && expense.fxRate;
   return {
-    amount: toInputValue(expense.amountMinor, currency),
+    amount: foreign
+      ? toInputValue(expense.originalAmountMinor!, expense.originalCurrency!)
+      : toInputValue(expense.amountMinor, currency),
+    currency: foreign ? expense.originalCurrency! : currency,
+    rate: foreign ? expense.fxRate! : "",
     title: expense.title,
     category: expense.category,
     spentOn: expense.spentOn,
@@ -94,9 +120,31 @@ function initialState(
   };
 }
 
+function currencySymbol(currency: string) {
+  try {
+    return (
+      new Intl.NumberFormat("en-IN", { style: "currency", currency })
+        .formatToParts(0)
+        .find((p) => p.type === "currency")?.value ?? currency
+    );
+  } catch {
+    return currency;
+  }
+}
+
 export function ExpenseSheet() {
-  const { view, trip, me, isAdmin, isClosed, expenseSheet, closeExpense, money, dayFull, defaultDate } =
-    useTrip();
+  const {
+    view,
+    trip,
+    me,
+    isAdmin,
+    isClosed,
+    expenseSheet,
+    closeExpense,
+    money,
+    dayFull,
+    defaultDate,
+  } = useTrip();
   const router = useRouter();
   const editing = expenseSheet.expenseId
     ? view.expenses.find((e) => e.id === expenseSheet.expenseId)
@@ -131,7 +179,14 @@ export function ExpenseSheet() {
         ),
       );
       setBaseVersion(editing?.version ?? null);
-      setShowMore(Boolean(editing?.notes || editing?.isPlanned || editing?.stopId || expenseSheet.defaults?.isPlanned));
+      setShowMore(
+        Boolean(
+          editing?.notes ||
+          editing?.isPlanned ||
+          editing?.stopId ||
+          expenseSheet.defaults?.isPlanned,
+        ),
+      );
       setError(null);
     }
   }
@@ -143,7 +198,39 @@ export function ExpenseSheet() {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const amountMinor = parseAmount(form.amount, trip.currency);
+  const isForeign = form.currency !== trip.currency;
+  const paidMinor = parseAmount(form.amount, form.currency);
+  const amountMinor = !isForeign
+    ? paidMinor
+    : paidMinor && paidMinor > 0
+      ? convertMinor(paidMinor, form.currency, trip.currency, form.rate)
+      : paidMinor;
+
+  // Pre-fill today's reference rate when someone switches currency (they can overwrite it).
+  const [rateNote, setRateNote] = React.useState<string | null>(null);
+  const [rateLoading, setRateLoading] = React.useState(false);
+  async function pickCurrency(next: string) {
+    setForm((f) => ({ ...f, currency: next, rate: next === trip.currency ? "" : f.rate }));
+    setRateNote(null);
+    if (next === trip.currency) return;
+    setRateLoading(true);
+    try {
+      const res = await fetch(`/api/fx?from=${next}&to=${trip.currency}`);
+      const data = (await res.json()) as { rate?: string; date?: string; error?: string };
+      if (data.rate) {
+        setForm((f) => (f.currency === next ? { ...f, rate: data.rate! } : f));
+        setRateNote(
+          `Reference rate${data.date ? ` from ${data.date}` : ""} (ECB). Change it to what you actually got.`,
+        );
+      } else {
+        setRateNote(data.error ?? "Type the exchange rate you got.");
+      }
+    } catch {
+      setRateNote("You're offline — type the exchange rate you got.");
+    } finally {
+      setRateLoading(false);
+    }
+  }
   const members = view.members;
   const activeIds = members.filter((m) => isActiveOn(m, form.spentOn)).map((m) => m.id);
   const selected = form.selected ?? activeIds;
@@ -201,9 +288,13 @@ export function ExpenseSheet() {
 
   function submit() {
     setError(null);
-    if (!amountMinor || amountMinor <= 0) {
+    if (!paidMinor || paidMinor <= 0) {
       setError("Enter an amount");
       amountRef.current?.focus();
+      return;
+    }
+    if (!amountMinor || amountMinor <= 0) {
+      setError(`Enter the exchange rate for ${form.currency}`);
       return;
     }
     if (!form.title.trim()) {
@@ -218,6 +309,9 @@ export function ExpenseSheet() {
       tripId: trip.id,
       title: form.title.trim(),
       amountMinor,
+      originalAmountMinor: isForeign ? paidMinor : null,
+      originalCurrency: isForeign ? form.currency : null,
+      fxRate: isForeign ? form.rate.trim() : null,
       category: form.category,
       spentOn: form.spentOn,
       paidById: form.paidById,
@@ -231,7 +325,11 @@ export function ExpenseSheet() {
     startTransition(async () => {
       const res =
         isEdit && editing
-          ? await updateExpense({ ...payload, expenseId: editing.id, version: baseVersion ?? editing.version })
+          ? await updateExpense({
+              ...payload,
+              expenseId: editing.id,
+              version: baseVersion ?? editing.version,
+            })
           : await createExpense(payload);
       if (!res.ok) {
         setError(res.error);
@@ -279,7 +377,13 @@ export function ExpenseSheet() {
         readOnly ? null : (
           <>
             {isEdit && editing && (
-              <Button variant="outline" size="icon" onClick={remove} disabled={pending} aria-label="Delete expense">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={remove}
+                disabled={pending}
+                aria-label="Delete expense"
+              >
                 <Trash2 />
               </Button>
             )}
@@ -288,7 +392,12 @@ export function ExpenseSheet() {
                 {error}
               </p>
             )}
-            <Button className="ml-auto min-w-32" size="lg" onClick={submit} disabled={pending || Boolean(deletedElsewhere)}>
+            <Button
+              className="ml-auto min-w-32"
+              size="lg"
+              onClick={submit}
+              disabled={pending || Boolean(deletedElsewhere)}
+            >
               {pending ? "Saving…" : isEdit ? "Save changes" : "Add expense"}
             </Button>
           </>
@@ -307,7 +416,9 @@ export function ExpenseSheet() {
               variant="outline"
               type="button"
               onClick={() => {
-                setForm(initialState(editing, { spentOn: defaultDate, paidById: me.id }, trip.currency));
+                setForm(
+                  initialState(editing, { spentOn: defaultDate, paidById: me.id }, trip.currency),
+                );
                 setBaseVersion(editing!.version);
                 setError(null);
               }}
@@ -323,25 +434,69 @@ export function ExpenseSheet() {
         )}
 
         {/* Amount */}
-        <div className="flex items-center gap-2 rounded-3xl border-2 border-ink bg-paper px-4 py-3 shadow-pop-sm focus-within:shadow-pop">
-          <span className="text-3xl font-extrabold text-muted-foreground" aria-hidden>
-            {new Intl.NumberFormat("en", { style: "currency", currency: trip.currency })
-              .formatToParts(0)
-              .find((p) => p.type === "currency")?.value ?? trip.currency}
-          </span>
-          <label htmlFor="amount" className="sr-only">
-            Amount
-          </label>
-          <input
-            id="amount"
-            ref={amountRef}
-            autoFocus={!isEdit}
-            inputMode="decimal"
-            placeholder="0"
-            value={form.amount}
-            onChange={(e) => set("amount", e.target.value.replace(/[^\d.,]/g, ""))}
-            className="money w-full min-w-0 bg-transparent text-4xl font-extrabold outline-none placeholder:text-ink/25"
-          />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2 rounded-3xl border-2 border-ink bg-paper px-4 py-3 shadow-pop-sm focus-within:shadow-pop">
+            <span className="text-3xl font-extrabold text-muted-foreground" aria-hidden>
+              {currencySymbol(form.currency)}
+            </span>
+            <label htmlFor="amount" className="sr-only">
+              Amount in {form.currency}
+            </label>
+            <input
+              id="amount"
+              ref={amountRef}
+              autoFocus={!isEdit}
+              inputMode="decimal"
+              placeholder="0"
+              value={form.amount}
+              onChange={(e) => set("amount", e.target.value.replace(/[^\d.,]/g, ""))}
+              className="w-full min-w-0 bg-transparent text-4xl font-extrabold money outline-none placeholder:text-ink/25"
+            />
+            <label htmlFor="currency" className="sr-only">
+              Currency paid in
+            </label>
+            <select
+              id="currency"
+              value={form.currency}
+              onChange={(e) => pickCurrency(e.target.value)}
+              className={cn(
+                "h-9 shrink-0 rounded-full border-2 border-ink px-2 text-sm font-extrabold",
+                isForeign ? "bg-pop-yellow" : "bg-cream",
+              )}
+            >
+              {[trip.currency, ...CURRENCIES.filter((c) => c !== trip.currency)].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          {isForeign && (
+            <div className="flex flex-col gap-1.5 rounded-2xl border-2 border-ink bg-pop-yellow/40 p-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                <label htmlFor="fx-rate">1 {form.currency} =</label>
+                <Input
+                  id="fx-rate"
+                  inputMode="decimal"
+                  className="h-9 w-28"
+                  placeholder={rateLoading ? "Fetching…" : "Rate"}
+                  value={form.rate}
+                  onChange={(e) => set("rate", e.target.value.replace(/[^\d.]/g, ""))}
+                />
+                <span>{trip.currency}</span>
+                <span className="ml-auto font-extrabold money">
+                  {amountMinor && amountMinor > 0 ? `= ${money(amountMinor)}` : ""}
+                </span>
+              </div>
+              {rateNote && (
+                <p className="text-xs font-semibold text-muted-foreground">{rateNote}</p>
+              )}
+              <p className="text-xs font-semibold text-muted-foreground">
+                Balances use the {trip.currency} amount. The {form.currency} amount is kept on the
+                expense.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Title + quick picks */}
@@ -357,13 +512,13 @@ export function ExpenseSheet() {
             maxLength={80}
           />
           {!isEdit && (
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-1 pb-1">
+            <div className="-mx-1 scrollbar-none flex gap-2 overflow-x-auto px-1 pt-1 pb-1">
               {QUICK_TITLES.map((q) => (
                 <button
                   key={q.title}
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, title: q.title, category: q.category }))}
-                  className="press shrink-0 rounded-full border-2 border-ink bg-paper px-3 py-1 text-sm font-bold shadow-pop-xs"
+                  className="shrink-0 press rounded-full border-2 border-ink bg-paper px-3 py-1 text-sm font-bold shadow-pop-xs"
                 >
                   {q.title}
                 </button>
@@ -375,7 +530,11 @@ export function ExpenseSheet() {
         {/* Category */}
         <div className="flex flex-col gap-2">
           <span className="text-sm font-bold">Category</span>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="radiogroup" aria-label="Category">
+          <div
+            className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+            role="radiogroup"
+            aria-label="Category"
+          >
             {CATEGORIES.map((c) => {
               const on = form.category === c;
               return (
@@ -404,7 +563,8 @@ export function ExpenseSheet() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="spentOn" className="font-bold">
-              When <span className="font-medium text-muted-foreground">· {dayFull(form.spentOn)}</span>
+              When{" "}
+              <span className="font-medium text-muted-foreground">· {dayFull(form.spentOn)}</span>
             </Label>
             <div className="relative">
               <CalendarDays className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2" />
@@ -436,7 +596,13 @@ export function ExpenseSheet() {
                       on ? "bg-ink text-cream" : "bg-paper",
                     )}
                   >
-                    <MemberAvatar name={m.displayName} color={m.color} image={m.image} size="sm" className="border-[1.5px]" />
+                    <MemberAvatar
+                      name={m.displayName}
+                      color={m.color}
+                      image={m.image}
+                      size="sm"
+                      className="border-[1.5px]"
+                    />
                     {m.id === me.id ? "You" : m.displayName}
                   </button>
                 );
@@ -449,7 +615,11 @@ export function ExpenseSheet() {
         <div className="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-paper p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-base font-extrabold">Split</span>
-            <div className="flex rounded-full border-2 border-ink bg-cream p-0.5" role="tablist" aria-label="Split type">
+            <div
+              className="flex rounded-full border-2 border-ink bg-cream p-0.5"
+              role="tablist"
+              aria-label="Split type"
+            >
               {SPLIT_TYPES.map((t) => (
                 <button
                   key={t}
@@ -462,7 +632,9 @@ export function ExpenseSheet() {
                     form.splitType === t ? "bg-ink text-cream" : "text-ink",
                   )}
                 >
-                  {t === "percent" ? "%" : SPLIT_TYPE_LABEL[t].replace(" amounts", "").replace("By ", "")}
+                  {t === "percent"
+                    ? "%"
+                    : SPLIT_TYPE_LABEL[t].replace(" amounts", "").replace("By ", "")}
                 </button>
               ))}
             </div>
@@ -470,7 +642,8 @@ export function ExpenseSheet() {
 
           {isAuto && (
             <p className="text-sm font-medium text-muted-foreground">
-              Split equally between everyone on the trip on {dayFull(form.spentOn)}. Tap people to change.
+              Split equally between everyone on the trip on {dayFull(form.spentOn)}. Tap people to
+              change.
             </p>
           )}
 
@@ -499,7 +672,13 @@ export function ExpenseSheet() {
                       >
                         {on ? "✓" : ""}
                       </span>
-                      <MemberAvatar name={m.displayName} color={m.color} image={m.image} size="sm" dimmed={!on} />
+                      <MemberAvatar
+                        name={m.displayName}
+                        color={m.color}
+                        image={m.image}
+                        size="sm"
+                        dimmed={!on}
+                      />
                       <span className="min-w-0 truncate font-bold">
                         {m.id === me.id ? "You" : m.displayName}
                         {outside && (
@@ -518,15 +697,22 @@ export function ExpenseSheet() {
                           placeholder={form.splitType === "shares" ? "1" : "0"}
                           value={form.values[m.id] ?? ""}
                           onChange={(e) =>
-                            set("values", { ...form.values, [m.id]: e.target.value.replace(/[^\d.]/g, "") })
+                            set("values", {
+                              ...form.values,
+                              [m.id]: e.target.value.replace(/[^\d.]/g, ""),
+                            })
                           }
                         />
                         <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs font-bold text-muted-foreground">
-                          {form.splitType === "percent" ? "%" : form.splitType === "shares" ? "×" : ""}
+                          {form.splitType === "percent"
+                            ? "%"
+                            : form.splitType === "shares"
+                              ? "×"
+                              : ""}
                         </span>
                       </div>
                     )}
-                    <span className="money w-20 shrink-0 text-right text-sm font-extrabold">
+                    <span className="w-20 shrink-0 text-right text-sm font-extrabold money">
                       {on && share !== undefined ? money(share) : "—"}
                     </span>
                   </li>
@@ -535,7 +721,12 @@ export function ExpenseSheet() {
           </ul>
 
           {form.splitType === "exact" && amountMinor ? (
-            <p className={cn("text-sm font-bold", exactAssigned === amountMinor ? "text-ink" : "text-destructive")}>
+            <p
+              className={cn(
+                "text-sm font-bold",
+                exactAssigned === amountMinor ? "text-ink" : "text-destructive",
+              )}
+            >
               {exactAssigned === amountMinor
                 ? "Adds up exactly"
                 : exactAssigned < amountMinor
@@ -544,7 +735,12 @@ export function ExpenseSheet() {
             </p>
           ) : null}
           {form.splitType === "percent" && (
-            <p className={cn("text-sm font-bold", percentAssigned === 10000 ? "text-ink" : "text-destructive")}>
+            <p
+              className={cn(
+                "text-sm font-bold",
+                percentAssigned === 10000 ? "text-ink" : "text-destructive",
+              )}
+            >
               {(percentAssigned / 100).toFixed(digits ? 2 : 0).replace(/\.00$/, "")}% of 100%
             </p>
           )}
@@ -572,7 +768,11 @@ export function ExpenseSheet() {
                           "flex items-center gap-1.5 rounded-full border-2 border-dashed border-ink/60 bg-paper py-0.5 pr-2.5 pl-0.5 text-xs font-bold",
                           isAdmin ? "hover:border-solid" : "cursor-not-allowed opacity-70",
                         )}
-                        title={isAdmin ? `Include ${m.displayName} anyway` : "Only an admin can include them"}
+                        title={
+                          isAdmin
+                            ? `Include ${m.displayName} anyway`
+                            : "Only an admin can include them"
+                        }
                       >
                         <MemberAvatar name={m.displayName} color={m.color} size="xs" dimmed />
                         {m.displayName} · {reason}
@@ -604,7 +804,10 @@ export function ExpenseSheet() {
                   A fixed cost like a hotel, rental or tickets
                 </span>
               </span>
-              <Switch checked={form.isPlanned} onCheckedChange={(v) => set("isPlanned", Boolean(v))} />
+              <Switch
+                checked={form.isPlanned}
+                onCheckedChange={(v) => set("isPlanned", Boolean(v))}
+              />
             </label>
             {view.stops.length > 0 && (
               <div className="flex flex-col gap-2">

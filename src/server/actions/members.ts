@@ -192,7 +192,13 @@ export async function removeMember(input: { tripId: string; memberId: string }) 
         `${target.displayName} is part of some expenses. Mark them as left instead, so the numbers stay right.`,
       );
     }
-    await db.delete(members).where(eq(members.id, input.memberId));
+    await db.transaction(async (tx) => {
+      // Expenses they paid that are already in the bin would block the delete.
+      await tx
+        .delete(expenses)
+        .where(and(eq(expenses.paidById, input.memberId), sql`${expenses.deletedAt} is not null`));
+      await tx.delete(members).where(eq(members.id, input.memberId));
+    });
     await afterChange(input.tripId, user, "member.remove", `${user.name} removed ${target.displayName}`);
     return null;
   });

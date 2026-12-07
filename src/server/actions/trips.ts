@@ -5,10 +5,11 @@ import { generateKeyBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { members, stops, trips } from "@/db/schema";
+import { expenses, members, stops, trips } from "@/db/schema";
 import { newJoinCode, normaliseJoinCode } from "@/lib/ids";
 import { dateInZone } from "@/lib/money";
 import { tripCreateSchema, tripUpdateSchema, type TripCreateInput } from "@/lib/validation";
+import { geocode } from "@/server/geocode";
 import { ActionError, assertMember, getSessionUser } from "@/server/session";
 import { afterChange, conflict, run } from "./util";
 
@@ -26,7 +27,11 @@ export async function createTrip(input: TripCreateInput) {
     const user = await getSessionUser();
     if (!user) throw new ActionError("Please sign in first", "unauthorized");
     const v = tripCreateSchema.parse(input);
-    const joinCode = await uniqueJoinCode();
+    const [joinCode, originAt, destinationAt] = await Promise.all([
+      uniqueJoinCode(),
+      geocode(v.origin),
+      geocode(v.destination),
+    ]);
 
     const tripId = await db.transaction(async (tx) => {
       const [trip] = await tx
@@ -50,12 +55,13 @@ export async function createTrip(input: TripCreateInput) {
       });
       const first = generateKeyBetween(null, null);
       await tx.insert(stops).values([
-        { tripId: trip.id, name: v.origin, position: first, updatedById: user.id },
+        { tripId: trip.id, name: v.origin, position: first, updatedById: user.id, ...originAt },
         {
           tripId: trip.id,
           name: v.destination,
           position: generateKeyBetween(first, null),
           updatedById: user.id,
+          ...destinationAt,
         },
       ]);
       return trip.id;
@@ -86,6 +92,11 @@ const joinSchema = z.object({
   code: z.string(),
   claimMemberId: z.string().nullable().optional(),
   displayName: z.string().trim().max(40).optional(),
+  /** The day they actually joined the group (defaults to today, clamped to the trip). */
+  activeFrom: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
 });
 
 export async function joinTrip(input: z.input<typeof joinSchema>) {
@@ -105,6 +116,7 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
     if (existing) return { tripId: trip.id };
 
     let joinedAs: string;
+    let joinedFrom: string;
     if (v.claimMemberId) {
       // Claim a spot the admin reserved ("Neha"). Atomic: only if still unclaimed.
       const claimed = await db
@@ -120,24 +132,34 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
         .returning();
       if (!claimed[0]) throw new ActionError("Someone already claimed that spot", "conflict");
       joinedAs = claimed[0].displayName;
+      joinedFrom = claimed[0].activeFrom;
     } else {
       const today = dateInZone(new Date(), trip.timezone);
       const [{ n }] = await db.select({ n: count() }).from(members).where(eq(members.tripId, trip.id));
       const name = v.displayName?.trim() || user.name;
+      // Joining before the trip starts → share from Day 1. Mid-trip → from today (or the day they say).
+      let activeFrom = today < trip.startDate ? trip.startDate : today;
+      if (v.activeFrom) {
+        if (v.activeFrom < trip.startDate || v.activeFrom > trip.endDate) {
+          throw new ActionError("Pick a day within the trip dates");
+        }
+        activeFrom = v.activeFrom;
+      }
       await db.insert(members).values({
         tripId: trip.id,
         userId: user.id,
         displayName: name,
         role: "member",
-        // Joining before the trip starts → share from Day 1. Mid-trip → from today.
-        activeFrom: today < trip.startDate ? trip.startDate : today,
+        activeFrom,
         joinedAt: new Date(),
         color: Number(n) % 8,
       });
       joinedAs = name;
+      joinedFrom = activeFrom;
     }
 
-    await afterChange(trip.id, user, "member.join", `${joinedAs} joined the trip`);
+    const fromDay = Math.round((Date.parse(joinedFrom) - Date.parse(trip.startDate)) / 86_400_000) + 1;
+    await afterChange(trip.id, user, "member.join", `${joinedAs} joined the trip (shares costs from Day ${fromDay})`);
     revalidatePath("/trips");
     return { tripId: trip.id };
   });
@@ -146,20 +168,39 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
 export async function updateTrip(input: z.input<typeof tripUpdateSchema>) {
   return run(async () => {
     const v = tripUpdateSchema.parse(input);
-    const { user } = await assertMember(v.tripId, { admin: true });
-    const updated = await db
-      .update(trips)
-      .set({
-        name: v.name,
-        startDate: v.startDate,
-        endDate: v.endDate,
-        currency: v.currency,
-        budgetMinor: v.budgetMinor ?? null,
-        version: sql`${trips.version} + 1`,
-      })
-      .where(and(eq(trips.id, v.tripId), eq(trips.version, v.version)))
-      .returning({ id: trips.id });
-    if (!updated[0]) conflict("trip");
+    const { user, trip } = await assertMember(v.tripId, { admin: true });
+
+    if (v.currency !== trip.currency) {
+      // Amounts are stored in the trip currency's minor units: changing it would change their meaning.
+      const [{ n }] = await db
+        .select({ n: count() })
+        .from(expenses)
+        .where(and(eq(expenses.tripId, v.tripId), isNull(expenses.deletedAt)));
+      if (Number(n) > 0) throw new ActionError("The currency can't change once expenses have been added");
+    }
+
+    await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(trips)
+        .set({
+          name: v.name,
+          startDate: v.startDate,
+          endDate: v.endDate,
+          currency: v.currency,
+          budgetMinor: v.budgetMinor ?? null,
+          version: sql`${trips.version} + 1`,
+        })
+        .where(and(eq(trips.id, v.tripId), eq(trips.version, v.version)))
+        .returning({ id: trips.id });
+      if (!updated[0]) conflict("trip");
+      if (v.startDate !== trip.startDate) {
+        // People who were there "from the start" stay from the (new) start.
+        await tx
+          .update(members)
+          .set({ activeFrom: v.startDate, version: sql`${members.version} + 1` })
+          .where(and(eq(members.tripId, v.tripId), eq(members.activeFrom, trip.startDate)));
+      }
+    });
     await afterChange(v.tripId, user, "trip.update", `${user.name} updated the trip details`);
     return null;
   });
@@ -200,7 +241,11 @@ export async function regenerateJoinCode(tripId: string) {
 export async function deleteTrip(tripId: string) {
   return run(async () => {
     await assertMember(tripId, { admin: true, allowClosed: true });
-    await db.delete(trips).where(eq(trips.id, tripId));
+    await db.transaction(async (tx) => {
+      // Expenses first: their payer link to members is RESTRICT.
+      await tx.delete(expenses).where(eq(expenses.tripId, tripId));
+      await tx.delete(trips).where(eq(trips.id, tripId));
+    });
     revalidatePath("/trips");
     return null;
   });

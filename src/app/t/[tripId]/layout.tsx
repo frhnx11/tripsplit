@@ -8,7 +8,7 @@ import { loadTripView } from "@/server/trip-data";
 export async function generateMetadata({ params }: LayoutProps<"/t/[tripId]">): Promise<Metadata> {
   const { tripId } = await params;
   const { trip } = await getTripAccess(tripId);
-  return { title: `${trip.name} · TripSplit` };
+  return { title: { default: `${trip.name} · TripSplit`, template: `%s · ${trip.name}` } };
 }
 
 export default async function TripLayout({ children, params }: LayoutProps<"/t/[tripId]">) {

@@ -56,7 +56,7 @@ export async function afterChange(
 
 export function conflict(what: string): never {
   throw new ActionError(
-    `Someone else just changed this ${what}. We've loaded the latest version. Please review and try again.`,
+    `Someone else just changed this ${what}, so nothing was saved. Load their version, then make your change again.`,
     "conflict",
   );
 }

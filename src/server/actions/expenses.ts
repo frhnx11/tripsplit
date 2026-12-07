@@ -4,12 +4,26 @@ import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { expenseSplits, expenses, members, stops, type Member } from "@/db/schema";
-import { computeShares, formatMoney, isActiveOn } from "@/lib/money";
+import { computeShares, convertMinor, formatMoney, isActiveOn } from "@/lib/money";
 import { expenseSchema, expenseUpdateSchema } from "@/lib/validation";
 import { ActionError, assertMember } from "@/server/session";
 import { afterChange, conflict, run } from "./util";
 
 type ExpenseFields = z.output<typeof expenseSchema>;
+
+/**
+ * Foreign-currency expenses: the trip-currency amount is always recomputed here from
+ * what was paid and the rate, with the same integer conversion the form previews.
+ */
+function normalizeCurrency<T extends ExpenseFields>(v: T, tripCurrency: string): T {
+  if (!v.originalCurrency || v.originalCurrency === tripCurrency) {
+    return { ...v, originalCurrency: null, originalAmountMinor: null, fxRate: null };
+  }
+  if (!v.originalAmountMinor || !v.fxRate) throw new ActionError("Enter the amount and the exchange rate");
+  const amountMinor = convertMinor(v.originalAmountMinor, v.originalCurrency, tripCurrency, v.fxRate);
+  if (!amountMinor) throw new ActionError("Check the exchange rate");
+  return { ...v, amountMinor };
+}
 
 /**
  * Server-side checks shared by create and update:
@@ -91,8 +105,9 @@ function fields(v: ExpenseFields) {
 
 export async function createExpense(input: z.input<typeof expenseSchema>) {
   return run(async () => {
-    const v = expenseSchema.parse(input);
-    const { user, trip, member } = await assertMember(v.tripId);
+    const parsed = expenseSchema.parse(input);
+    const { user, trip, member } = await assertMember(parsed.tripId);
+    const v = normalizeCurrency(parsed, trip.currency);
     const splits = await validateExpense(v, member);
     const expenseId = await db.transaction(async (tx) => {
       const [row] = await tx
@@ -119,8 +134,9 @@ export async function createExpense(input: z.input<typeof expenseSchema>) {
 
 export async function updateExpense(input: z.input<typeof expenseUpdateSchema>) {
   return run(async () => {
-    const v = expenseUpdateSchema.parse(input);
-    const { user, trip, member } = await assertMember(v.tripId);
+    const parsed = expenseUpdateSchema.parse(input);
+    const { user, trip, member } = await assertMember(parsed.tripId);
+    const v = normalizeCurrency(parsed, trip.currency);
     const splits = await validateExpense(v, member);
     await db.transaction(async (tx) => {
       // Optimistic concurrency: only update the version the editor started from.

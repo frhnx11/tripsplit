@@ -36,14 +36,29 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   other: "Other",
 };
 
-/** CSS colour tokens per category (match --chart-N in globals.css). */
+/** Pastel sticker tile colour per category (icons, chips). */
 export const CATEGORY_COLOR: Record<Category, string> = {
   stay: "var(--pop-lilac)",
   food: "var(--tangerine)",
   transport: "var(--cobalt)",
   activities: "var(--pop-mint)",
-  shopping: "var(--pop-pink)",
-  other: "var(--pop-yellow)",
+  shopping: "var(--pop-yellow)",
+  other: "var(--pop-pink)",
+};
+
+/**
+ * Chart colour per category: the same hue family as the tile, stepped for
+ * charts. Validated (dataviz validator, light surface): lightness band, chroma
+ * floor, and colour-blind separation ≥ 11.8 ΔE for adjacent stacks, incl. the
+ * donut wrap-around. Charts always carry text labels/legend values too.
+ */
+export const CATEGORY_CHART: Record<Category, string> = {
+  stay: "#6a4ce2",
+  food: "#f47230",
+  transport: "#2b3fe0",
+  activities: "#00b894",
+  shopping: "#f2a600",
+  other: "#e24d8b",
 };
 
 export const SPLIT_TYPES = ["equal", "exact", "shares", "percent"] as const;

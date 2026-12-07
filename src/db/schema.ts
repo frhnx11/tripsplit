@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  customType,
   date,
   doublePrecision,
   index,
@@ -16,6 +17,14 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import { CATEGORIES, PARTICIPANT_MODES, SPLIT_TYPES, TRAVEL_MODES } from "../lib/constants";
+
+/**
+ * Text compared byte-by-byte. Fractional-index keys mix upper and lower case
+ * ("a0", "Zz"), so locale collations would sort them wrongly.
+ */
+const binaryText = customType<{ data: string }>({
+  dataType: () => 'text COLLATE "C"',
+});
 
 /* ------------------------------------------------------------------ */
 /* Enums                                                               */
@@ -174,7 +183,7 @@ export const stops = pgTable(
      * Fractional index (lexicographically sortable). Inserting between two
      * stops only writes the new row, so concurrent edits never renumber.
      */
-    position: text().notNull(),
+    position: binaryText().notNull(),
     lat: doublePrecision(),
     lng: doublePrecision(),
     arriveAt: timestamp({ withTimezone: true }),

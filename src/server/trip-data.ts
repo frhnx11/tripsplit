@@ -304,3 +304,33 @@ export async function loadActivity(tripId: string, limit = 30) {
     createdAt: a.createdAt.toISOString(),
   }));
 }
+
+/** The signed-in user's trips with a few headline numbers, newest first. */
+export async function listMyTrips(userId: string) {
+  const rows = await db
+    .select({ tripId: members.tripId })
+    .from(members)
+    .innerJoin(trips, eq(trips.id, members.tripId))
+    .where(eq(members.userId, userId))
+    .orderBy(desc(trips.startDate), desc(trips.createdAt))
+    .limit(50);
+  const views = await Promise.all(rows.map((r) => loadTripView(r.tripId, userId)));
+  return views
+    .filter((v): v is TripView => v !== null)
+    .map((v) => ({
+      id: v.trip.id,
+      name: v.trip.name,
+      startDate: v.trip.startDate,
+      endDate: v.trip.endDate,
+      currency: v.trip.currency,
+      status: v.trip.status,
+      isDemo: v.trip.isDemo,
+      role: v.me.role,
+      memberCount: v.members.length,
+      route: v.stops.length > 4
+        ? [v.stops[0].name, `+${v.stops.length - 2} stops`, v.stops[v.stops.length - 1].name]
+        : v.stops.map((s) => s.name),
+      totalSpend: v.totalSpend,
+      myNet: v.balances[v.me.memberId]?.net ?? 0,
+    }));
+}
