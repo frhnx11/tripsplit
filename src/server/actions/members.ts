@@ -21,7 +21,10 @@ export async function addMember(input: z.input<typeof addSchema>) {
   return run(async () => {
     const v = addSchema.parse(input);
     const { user } = await assertMember(v.tripId, { admin: true });
-    const [{ n }] = await db.select({ n: count() }).from(members).where(eq(members.tripId, v.tripId));
+    const [{ n }] = await db
+      .select({ n: count() })
+      .from(members)
+      .where(eq(members.tripId, v.tripId));
     const [m] = await db
       .insert(members)
       .values({
@@ -39,10 +42,11 @@ export async function addMember(input: z.input<typeof addSchema>) {
 export async function updateMember(input: z.input<typeof memberUpdateSchema>) {
   return run(async () => {
     const v = memberUpdateSchema.parse(input);
-    const { user, member: me } = await assertMember(v.tripId);
+    const { user, trip, member: me } = await assertMember(v.tripId);
     const isSelf = me.id === v.memberId;
     const isAdmin = me.role === "admin";
-    if (!isAdmin && !isSelf) throw new ActionError("Only a trip admin can edit other people", "forbidden");
+    if (!isAdmin && !isSelf)
+      throw new ActionError("Only a trip admin can edit other people", "forbidden");
 
     const [target] = await db
       .select()
@@ -57,6 +61,10 @@ export async function updateMember(input: z.input<typeof memberUpdateSchema>) {
     }
     if (v.activeUntil && v.activeUntil < v.activeFrom) {
       throw new ActionError("Last day can't be before the join day");
+    }
+    const outside = (d: string) => d < trip.startDate || d > trip.endDate;
+    if (outside(v.activeFrom) || (v.activeUntil && outside(v.activeUntil))) {
+      throw new ActionError("Pick days within the trip's dates");
     }
 
     const updated = await db
@@ -87,7 +95,7 @@ const leftSchema = z.object({
 export async function setMemberLeft(input: z.input<typeof leftSchema>) {
   return run(async () => {
     const v = leftSchema.parse(input);
-    const { user, member: me } = await assertMember(v.tripId);
+    const { user, trip, member: me } = await assertMember(v.tripId);
     if (me.role !== "admin" && me.id !== v.memberId) {
       throw new ActionError("Only a trip admin can mark other people as left", "forbidden");
     }
@@ -100,6 +108,8 @@ export async function setMemberLeft(input: z.input<typeof leftSchema>) {
     if (v.lastDay && v.lastDay < target.activeFrom) {
       throw new ActionError("Last day can't be before the day they joined");
     }
+    if (v.lastDay && v.lastDay > trip.endDate)
+      throw new ActionError("Pick a day within the trip's dates");
     await db
       .update(members)
       .set({
@@ -112,7 +122,9 @@ export async function setMemberLeft(input: z.input<typeof leftSchema>) {
       v.tripId,
       user,
       v.lastDay ? "member.left" : "member.rejoin",
-      v.lastDay ? `${target.displayName} left the trip` : `${target.displayName} is back on the trip`,
+      v.lastDay
+        ? `${target.displayName} left the trip`
+        : `${target.displayName} is back on the trip`,
     );
     return null;
   });
@@ -141,7 +153,9 @@ export async function setMemberRole(input: z.input<typeof roleSchema>) {
       const [{ n }] = await db
         .select({ n: count() })
         .from(members)
-        .where(and(eq(members.tripId, v.tripId), eq(members.role, "admin"), ne(members.id, v.memberId)));
+        .where(
+          and(eq(members.tripId, v.tripId), eq(members.role, "admin"), ne(members.id, v.memberId)),
+        );
       if (Number(n) === 0) throw new ActionError("A trip needs at least one admin");
     }
     await db
@@ -199,7 +213,12 @@ export async function removeMember(input: { tripId: string; memberId: string }) 
         .where(and(eq(expenses.paidById, input.memberId), sql`${expenses.deletedAt} is not null`));
       await tx.delete(members).where(eq(members.id, input.memberId));
     });
-    await afterChange(input.tripId, user, "member.remove", `${user.name} removed ${target.displayName}`);
+    await afterChange(
+      input.tripId,
+      user,
+      "member.remove",
+      `${user.name} removed ${target.displayName}`,
+    );
     return null;
   });
 }

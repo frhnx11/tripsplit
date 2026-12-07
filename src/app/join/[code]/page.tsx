@@ -7,6 +7,7 @@ import { googleEnabled } from "@/auth";
 import { db } from "@/db";
 import { members, stops, trips } from "@/db/schema";
 import { EmptyState } from "@/components/empty-state";
+import { GoogleMark } from "@/components/google-mark";
 import { GuestForm } from "@/components/guest-form";
 import { JoinForm } from "@/components/join-form";
 import { SiteHeader } from "@/components/site-header";
@@ -89,7 +90,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
                   <form action={signInWithGoogle}>
                     <input type="hidden" name="callbackUrl" value={`/join/${code}`} />
                     <Button type="submit" variant="outline" size="lg" className="w-full">
-                      Continue with Google
+                      <GoogleMark /> Continue with Google
                     </Button>
                   </form>
                 )}

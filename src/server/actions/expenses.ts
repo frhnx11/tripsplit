@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { expenseSplits, expenses, members, stops, type Member } from "@/db/schema";
 import { computeShares, convertMinor, formatMoney, isActiveOn } from "@/lib/money";
+import { formatDay } from "@/lib/format";
 import { expenseSchema, expenseUpdateSchema } from "@/lib/validation";
 import { ActionError, assertMember } from "@/server/session";
 import { afterChange, conflict, run } from "./util";
@@ -33,11 +34,23 @@ function normalizeCurrency<T extends ExpenseFields>(v: T, tripCurrency: string):
 
 /**
  * Server-side checks shared by create and update:
+ * - the date is one of the trip's days
  * - payer and split people belong to this trip
  * - only an admin may explicitly include someone outside their active dates
  * - the split adds up (same deterministic engine the balances use)
  */
-async function validateExpense(v: ExpenseFields, me: Member) {
+async function validateExpense(
+  v: ExpenseFields,
+  me: Member,
+  trip: { startDate: string; endDate: string },
+) {
+  // Every expense belongs to a trip day: that's what decides who shares it.
+  if (v.spentOn < trip.startDate || v.spentOn > trip.endDate) {
+    throw new ActionError(
+      `Pick a day between ${formatDay(trip.startDate)} and ${formatDay(trip.endDate)}. Booked in advance? Use the day it's for.`,
+      "invalid",
+    );
+  }
   const tripMembers = await db.select().from(members).where(eq(members.tripId, v.tripId));
   const byId = new Map(tripMembers.map((m) => [m.id, m]));
   if (!byId.has(v.paidById)) throw new ActionError("Pick who paid");
@@ -114,7 +127,7 @@ export async function createExpense(input: z.input<typeof expenseSchema>) {
     const parsed = expenseSchema.parse(input);
     const { user, trip, member } = await assertMember(parsed.tripId);
     const v = normalizeCurrency(parsed, trip.currency);
-    const splits = await validateExpense(v, member);
+    const splits = await validateExpense(v, member, trip);
     const payerName =
       v.paidById === member.id
         ? member.displayName
@@ -155,7 +168,7 @@ export async function updateExpense(input: z.input<typeof expenseUpdateSchema>) 
     const parsed = expenseUpdateSchema.parse(input);
     const { user, trip, member } = await assertMember(parsed.tripId);
     const v = normalizeCurrency(parsed, trip.currency);
-    const splits = await validateExpense(v, member);
+    const splits = await validateExpense(v, member, trip);
     await db.transaction(async (tx) => {
       // Optimistic concurrency: only update the version the editor started from.
       const updated = await tx

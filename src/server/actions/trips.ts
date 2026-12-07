@@ -1,11 +1,12 @@
 "use server";
 
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNull, lt, max, min, or, sql } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { expenses, members, stops, trips } from "@/db/schema";
+import { formatDay } from "@/lib/format";
 import { newJoinCode, normaliseJoinCode } from "@/lib/ids";
 import { dateInZone } from "@/lib/money";
 import { tripCreateSchema, tripUpdateSchema, type TripCreateInput } from "@/lib/validation";
@@ -16,7 +17,11 @@ import { afterChange, conflict, run } from "./util";
 async function uniqueJoinCode() {
   for (let i = 0; i < 8; i++) {
     const code = newJoinCode();
-    const [hit] = await db.select({ id: trips.id }).from(trips).where(eq(trips.joinCode, code)).limit(1);
+    const [hit] = await db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(eq(trips.joinCode, code))
+      .limit(1);
     if (!hit) return code;
   }
   throw new ActionError("Could not create a join code, please retry");
@@ -123,11 +128,7 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
         .update(members)
         .set({ userId: user.id, version: sql`${members.version} + 1` })
         .where(
-          and(
-            eq(members.id, v.claimMemberId),
-            eq(members.tripId, trip.id),
-            isNull(members.userId),
-          ),
+          and(eq(members.id, v.claimMemberId), eq(members.tripId, trip.id), isNull(members.userId)),
         )
         .returning();
       if (!claimed[0]) throw new ActionError("Someone already claimed that spot", "conflict");
@@ -135,10 +136,14 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
       joinedFrom = claimed[0].activeFrom;
     } else {
       const today = dateInZone(new Date(), trip.timezone);
-      const [{ n }] = await db.select({ n: count() }).from(members).where(eq(members.tripId, trip.id));
+      const [{ n }] = await db
+        .select({ n: count() })
+        .from(members)
+        .where(eq(members.tripId, trip.id));
       const name = v.displayName?.trim() || user.name;
       // Joining before the trip starts → share from Day 1. Mid-trip → from today (or the day they say).
-      let activeFrom = today < trip.startDate ? trip.startDate : today;
+      let activeFrom =
+        today < trip.startDate ? trip.startDate : today > trip.endDate ? trip.endDate : today;
       if (v.activeFrom) {
         if (v.activeFrom < trip.startDate || v.activeFrom > trip.endDate) {
           throw new ActionError("Pick a day within the trip dates");
@@ -158,8 +163,14 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
       joinedFrom = activeFrom;
     }
 
-    const fromDay = Math.round((Date.parse(joinedFrom) - Date.parse(trip.startDate)) / 86_400_000) + 1;
-    await afterChange(trip.id, user, "member.join", `${joinedAs} joined the trip (shares costs from Day ${fromDay})`);
+    const fromDay =
+      Math.round((Date.parse(joinedFrom) - Date.parse(trip.startDate)) / 86_400_000) + 1;
+    await afterChange(
+      trip.id,
+      user,
+      "member.join",
+      `${joinedAs} joined the trip (shares costs from Day ${fromDay})`,
+    );
     revalidatePath("/trips");
     return { tripId: trip.id };
   });
@@ -176,7 +187,39 @@ export async function updateTrip(input: z.input<typeof tripUpdateSchema>) {
         .select({ n: count() })
         .from(expenses)
         .where(and(eq(expenses.tripId, v.tripId), isNull(expenses.deletedAt)));
-      if (Number(n) > 0) throw new ActionError("The currency can't change once expenses have been added");
+      if (Number(n) > 0)
+        throw new ActionError("The currency can't change once expenses have been added");
+    }
+
+    if (v.startDate > trip.startDate || v.endDate < trip.endDate) {
+      // Shrinking the trip must not strand expenses or people outside its days.
+      const [range] = await db
+        .select({ first: min(expenses.spentOn), last: max(expenses.spentOn) })
+        .from(expenses)
+        .where(and(eq(expenses.tripId, v.tripId), isNull(expenses.deletedAt)));
+      if (range?.first && range.first < v.startDate) {
+        throw new ActionError(
+          `There are expenses on ${formatDay(range.first)}. Move them to a later day before starting the trip on ${formatDay(v.startDate)}.`,
+        );
+      }
+      if (range?.last && range.last > v.endDate) {
+        throw new ActionError(
+          `There are expenses on ${formatDay(range.last)}. Move them to an earlier day before ending the trip on ${formatDay(v.endDate)}.`,
+        );
+      }
+      const people = await db.select().from(members).where(eq(members.tripId, v.tripId));
+      const lateJoiner = people.find((m) => m.activeFrom > v.endDate);
+      if (lateJoiner) {
+        throw new ActionError(
+          `${lateJoiner.displayName} joins on ${formatDay(lateJoiner.activeFrom)}, after the new last day. Change their join day first.`,
+        );
+      }
+      const earlyLeaver = people.find((m) => m.activeUntil !== null && m.activeUntil < v.startDate);
+      if (earlyLeaver) {
+        throw new ActionError(
+          `${earlyLeaver.displayName}'s last day is ${formatDay(earlyLeaver.activeUntil!)}, before the new first day. Change it first.`,
+        );
+      }
     }
 
     await db.transaction(async (tx) => {
@@ -198,7 +241,19 @@ export async function updateTrip(input: z.input<typeof tripUpdateSchema>) {
         await tx
           .update(members)
           .set({ activeFrom: v.startDate, version: sql`${members.version} + 1` })
-          .where(and(eq(members.tripId, v.tripId), eq(members.activeFrom, trip.startDate)));
+          .where(
+            and(
+              eq(members.tripId, v.tripId),
+              or(eq(members.activeFrom, trip.startDate), lt(members.activeFrom, v.startDate)),
+            ),
+          );
+      }
+      if (v.endDate < trip.endDate) {
+        // Leaving on or after the new last day just means staying to the end.
+        await tx
+          .update(members)
+          .set({ activeUntil: null, leftAt: null, version: sql`${members.version} + 1` })
+          .where(and(eq(members.tripId, v.tripId), gte(members.activeUntil, v.endDate)));
       }
     });
     await afterChange(v.tripId, user, "trip.update", `${user.name} updated the trip details`);

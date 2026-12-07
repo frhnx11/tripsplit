@@ -159,9 +159,12 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
             </select>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="yourName" className="font-bold">Your name on this trip</Label>
-            <Input id="yourName" value={form.yourName} maxLength={40} onChange={(e) => set("yourName", e.target.value)} />
+            <Label htmlFor="yourName" className="font-bold">Your name</Label>
+            <Input id="yourName" aria-describedby="yourName-hint" value={form.yourName} maxLength={40} onChange={(e) => set("yourName", e.target.value)} />
           </div>
+          <p id="yourName-hint" className="col-span-2 text-xs font-medium text-muted-foreground">
+            Amounts are kept in the trip currency; your name is how the group sees you on this trip.
+          </p>
         </div>
       </fieldset>
       {formError && (

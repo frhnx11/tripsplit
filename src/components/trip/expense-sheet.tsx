@@ -297,6 +297,11 @@ export function ExpenseSheet() {
       setError(`Enter the exchange rate for ${form.currency}`);
       return;
     }
+    if (form.spentOn < trip.startDate || form.spentOn > trip.endDate) {
+      setError("Pick a day during the trip — it decides who shares the cost.");
+      document.getElementById("spentOn")?.focus();
+      return;
+    }
     if (!form.title.trim()) {
       setError("What was it for?");
       return;
@@ -572,10 +577,22 @@ export function ExpenseSheet() {
                 id="spentOn"
                 type="date"
                 className="pl-10"
+                min={trip.startDate}
+                max={trip.endDate}
+                aria-describedby="spentOn-hint"
                 value={form.spentOn}
                 onChange={(e) => e.target.value && set("spentOn", e.target.value)}
               />
             </div>
+            <p id="spentOn-hint" className="text-xs font-medium text-muted-foreground">
+              {form.spentOn < trip.startDate || form.spentOn > trip.endDate ? (
+                <span className="font-bold text-destructive">
+                  Pick a day during the trip — it decides who shares the cost.
+                </span>
+              ) : (
+                <>Booked weeks ago? Use the day it&apos;s for — like a hotel&apos;s first night.</>
+              )}
+            </p>
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-sm font-bold" id="paid-by-label">

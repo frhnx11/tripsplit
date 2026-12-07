@@ -278,13 +278,20 @@ function MemberRow({
           {m.role === "admin" && (
             <Badge variant="cobalt" className="h-5 px-1.5 text-[10px]"><Crown /> Admin</Badge>
           )}
-          {m.isPlaceholder && <Badge variant="outline" className="h-5 px-1.5 text-[10px]">Not joined yet</Badge>}
+          {m.isPlaceholder && (
+            <Badge variant="outline" className="h-5 px-1.5 text-[10px]" title="Added by name — they can claim this spot when they open the invite">
+              Not on the app yet
+            </Badge>
+          )}
         </div>
         <div className="text-xs font-semibold text-muted-foreground">
-          {m.activeFrom > trip.startDate ? `Joined ${day(m.activeFrom)}` : "From Day 1"}
-          {m.activeUntil ? ` · left after ${day(m.activeUntil)}` : " · on the trip"}
-          {!m.isPlaceholder && <span className="hidden sm:inline"> · on the app</span>}
-          {m.upiId && ` · UPI ✓`}
+          {[
+            m.activeFrom > trip.startDate ? `Joined ${day(m.activeFrom)}` : !m.activeUntil ? "Whole trip" : "From Day 1",
+            m.activeUntil && `left after ${day(m.activeUntil)}`,
+            m.upiId && "UPI ✓",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </div>
       </div>
       {canManage && (
