@@ -1,29 +1,95 @@
 # TripSplit — build log
 
-Live log of what's done, what's verified, decisions taken, and anything needed from the owner.
-Times are IST, 8 Dec 2026.
+This log records what's done, how it was verified, the decisions taken, and what's needed from the owner.
+Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 
-## Needs you (when you wake up)
-- AI features (Gemini) and Azure deployment — saved for when you're awake, as agreed.
-- Google sign-in is in **Testing** mode: only test users you added can sign in until we publish after deploy.
+## Needs you
+- **AI features (Gemini):**
+  - PDF §9 step 8: places to visit and local food suggestions.
+  - `@google/genai` is installed and `GEMINI_API_KEY` is in `.env.local`. Nothing calls them yet.
+- **Azure deployment:** the production build passes and uses `output: "standalone"`, ready for a container or App Service.
+  - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` there.
+  - Run `npm run db:migrate` against the Azure database.
+- **Google OAuth, after deploying:**
+  - Add the Azure URL as an authorised origin.
+  - Add the redirect `<site>/api/auth/callback/google`.
+  - Add `<site>/privacy` in Branding, then publish the app. It is in Testing mode now, so only listed test users can sign in. Guest sign-in works for everyone.
+- **Optional:** a 2-minute demo video (PDF §8.3).
 
 ## Decisions
-- **Join/leave rule:** a person shares costs from their join day (inclusive) through their last day (inclusive). Day granularity in the trip's time zone (default Asia/Kolkata).
-- **"Auto" participants:** an expense split equally with no custom selection is shared by *everyone on the trip that day*, worked out when balances are computed. Fixing someone's join/leave date later updates every balance automatically.
+- **Join/leave rule:** a person shares costs from their join day through their last day, both inclusive. Days are calendar days in the trip's time zone (default Asia/Kolkata).
+- **"Auto" participants:**
+  - An expense split equally with no custom selection is shared by *everyone on the trip that day*.
+  - This is worked out when balances are computed, so fixing a join or leave date later re-splits automatically.
 - **Admin override:** only an admin can include someone in an expense dated outside their active days.
-- **Money:** integer minor units (paise) everywhere; largest-remainder rounding so splits always add up exactly; deterministic tie-breaks by join order.
-- **Settlement:** exact minimum number of payments (subset DP over zero-sum groups) for up to 18 people with non-zero balances; greedy fallback above that.
-- **Concurrency:** version numbers on trips/stops/expenses/members (optimistic locking — a stale save is rejected with "someone else changed this"); fractional indexing for stop order so concurrent inserts never renumber or clobber.
-- **Real-time:** Server-Sent Events + Postgres LISTEN/NOTIFY (works across multiple server instances); refresh-on-focus fallback.
-- **Cache Components disabled** in Next 16 — the app is per-user and live, plain dynamic rendering is simpler and safer.
+- **Expense dates:** an expense must fall on a trip day, since the day decides who shares it.
+  - Advance bookings use the day they're for (e.g. the hotel's first night). The form says so.
+  - A trip can't be shortened while that would leave expenses or joiners outside it.
+- **Money:**
+  - Integer minor units everywhere.
+  - Largest-remainder rounding, with ties broken by join order. `joinedAt` is never changed when a placeholder is claimed, because it sets that order.
+- **Multi-currency:** the server recomputes the converted amount from the original amount and rate, using exact BigInt maths rounded half up.
+- **Settlement:** the exact minimum number of payments, via a subset DP over zero-sum groups, for up to 18 people with non-zero balances. Above that it falls back to greedy.
+- **Concurrency:** version numbers give optimistic locking. Stop order uses fractional indexing with `COLLATE "C"`.
+- **Real-time:** SSE + Postgres LISTEN/NOTIFY, with refresh on focus as a fallback.
+- **Geocoding:**
+  - Results are biased toward the trip's other stops.
+  - When a typed name lands more than 4,000 km from every other stop, the match is dropped, because a pin on the wrong continent is worse than no pin.
+  - A suggestion the user picks always keeps its coordinates. Trip origin and destination are never dropped.
+- **Map tiles:** OpenStreetMap. CARTO started requiring a key.
+- **Cache Components disabled:** the app is per-user and live, so plain dynamic rendering is simpler.
 
-## Done
-### Foundation (01:00–02:00)
-- Next.js 16 + TypeScript + Tailwind v4 + shadcn/Base UI, Drizzle + Postgres, Auth.js v5 (Google + guest).
-- Sticker Pop design tokens and restyled primitives (docs/DESIGN.md).
-- Money engine (`src/lib/money`) with 24 unit tests incl. every §5 edge case and the §9 scenario.
-- DB schema + migration (`drizzle/0000_init.sql`).
-- Server actions: trips, members, stops, expenses, settlements; activity log; live events endpoint.
+## Done and verified
 
-## In progress
-- Trip screens.
+### Foundation
+- **Stack:** Next.js 16, TypeScript, Tailwind v4, shadcn/Base UI, Drizzle + Postgres, Auth.js v5 (Google + guest).
+- **Money engine:** unit tests cover every §5 case and the §9 numbers.
+- **Server actions** for trips, people, stops, expenses and payments; activity log; live events.
+
+### Screens
+- Landing, sign-in, `/privacy`, `/offline`, trips list, new trip, join.
+- Trip pages: overview, route, expenses, balances, insights/report, people, settings.
+- Each page has loading and error states.
+
+### Verified in the browser
+Two sessions were used, `localhost` and `127.0.0.1`, as different people.
+- **All of §4:** create, invite, join, leave, roles, live sync, route editing, expenses, live balances, close and report.
+- **All §5 edge cases:**
+  - 5.1/5.2 late joiner and early leaver
+  - 5.3/5.4/5.6 partial split and circular debts (Goa test trip: "All square!")
+  - 5.5 exact rounding
+  - 5.7 concurrent edit refused with a banner
+  - 5.8 insert in the middle
+  - 5.9 per-leg mode
+- **§9 end to end:** every step, numbers matching (total ₹12,600; Neha's share ₹300; 3 payments).
+- **§6 extras:**
+  - map, travel estimates, UPI QR + partial payments
+  - "Why?" breakdown, presence timeline, activity feed, budget
+  - multi-currency, including with the rate service failing
+  - CSV, print/PDF layout, PWA in a production build
+  - undo delete, getting-started checklist, demo trip
+- **§7.4:** the FX and Photon requests were forced to fail in the browser; the app degrades gracefully.
+- **Phone width (390 px):** every page has no horizontal overflow, and the screenshots were reviewed.
+
+### Docs
+- `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
+- `docs/REQUIREMENTS.md`: every line is ☑ except the owner-excluded items.
+
+### Commits
+Local only, never pushed. The secrets scan of the tree and the full history is clean.
+
+## Final summary
+Every requirement in `docs/REQUIREMENTS.md` is built and verified, except the items the owner excluded: AI suggestions, Azure deployment, the live-URL re-check of §5, and the optional video. Checks at the final commit:
+- `npm run typecheck`, `npm run lint` and `npm test` (32 passing) are clean.
+- `npm run build` succeeds, and the production server was run and clicked through.
+
+Fixes made in the last pass:
+- Expense and trip dates are kept consistent.
+- Server-side geocoding is biased toward the trip and sanity-checked.
+- Clearer wording on the People page and on expense rows.
+- The report uses real names when printed.
+- Sheets no longer flicker while closing.
+- The undo toast lasts 10 seconds.
+- Unused packages were removed.
+
+Next, together: Gemini suggestions (PDF §9.8), then deploy to Azure and re-run the §5 checks on the live URL.

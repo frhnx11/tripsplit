@@ -462,6 +462,15 @@ export function PersonCategories({ data }: { data: TripAnalysis["personCategory"
           </li>
         ))}
       </ul>
+      <NumbersTable
+        caption="Each person's share by category"
+        head={["Person", ...used.map((c) => CATEGORY_LABEL[c]), "Total"]}
+        rows={data.map((d) => [
+          memberById.get(d.memberId)?.displayName ?? "?",
+          ...used.map((c) => money(d.byCategory[c])),
+          money(used.reduce((sum, c) => sum + d.byCategory[c], 0)),
+        ])}
+      />
     </div>
   );
 }

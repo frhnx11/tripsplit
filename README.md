@@ -1,36 +1,269 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TripSplit — plan the route, split the bill, settle fair
 
-## Getting Started
+TripSplit is a shared planner for multi-stop group trips. One person creates the trip, everyone else joins with a link or a 6-letter code. They can join before the trip or halfway through it. Together the group plans the route stop by stop, with a different way of travelling for each leg, and logs costs as they happen. TripSplit keeps a live balance for everyone. When the trip is closed it produces a report and the smallest set of payments that settles everyone exactly.
 
-First, run the development server:
+It is built for the trips that break simple bill-splitters:
+- someone joins on Day 4, or leaves on Day 5
+- a hotel is booked weeks before anyone leaves
+- a dinner is shared by only three of the four people
+- friends pay each other back in circles
+
+> Built for **GDG IIT Patna × Hack2Skill — TripSplit**. Problem statement: [`docs/TripSplit-problem-statement.pdf`](docs/TripSplit-problem-statement.pdf).
+> Requirement-by-requirement checklist with how each was verified: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
+
+**Try it:** open `/demo`. One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
+- Delhi → Jaipur → Ajmer → Pushkar → Udaipur
+- Aman, Riya and Karan, plus Neha, who joins on Day 4
+- 12 expenses, a budget, and UPI IDs
+
+| Overview | Route + map | Balances |
+|---|---|---|
+| ![Overview](docs/screenshots/overview-desktop.png) | ![Route](docs/screenshots/route-desktop.png) | ![Balances](docs/screenshots/balances-desktop.png) |
+
+| Phone: overview | Phone: add expense | Phone: insights | Phone: route |
+|---|---|---|---|
+| ![](docs/screenshots/overview-phone.png) | ![](docs/screenshots/add-expense-phone.png) | ![](docs/screenshots/insights-phone.png) | ![](docs/screenshots/route-phone.png) |
+
+More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expenses, insights, people, at desktop and phone sizes.
+
+---
+
+## Features
+
+### Trips and people (PDF §4.1)
+- **Create a trip:** name, origin, destination, dates and base currency.
+- **Invite people:** share a link, a code or a QR code. The native share sheet is used where the device has one.
+- **Join at any time:**
+  - The app records when someone joined (`joinedAt`) and which trip day they start sharing costs from.
+  - Anyone joining mid-trip picks that day; it defaults to today.
+  - Admins can also add people by name before they have an account. When those people open the invite, they **claim** their spot, keeping their history. The join form suggests the spot whose name matches theirs.
+- **Leave early:** mark someone as having left after a given day. They aren't charged for anything automatically split after that. If a later expense still names them explicitly, the app warns you.
+- **Roles:**
+  - The **admin** manages people, join and leave days, trip settings, closing and reopening, the invite code, and deleting the trip.
+  - **Members** add and edit expenses and the route.
+  - Every rule is enforced on the server, not only in the interface.
+- **Everyone sees the same live data.** Changes appear for everyone instantly, with a toast saying who changed what. A "who's here now" indicator shows who else has the trip open.
+
+### Route planning (PDF §4.2)
+- **Stops:** origin, destination and any number of stops in between. You can add, edit, delete and reorder them at any time:
+  - by **drag and drop** (mouse, touch or keyboard)
+  - with "move up/down" in each stop's menu
+  - with an **"insert here" button between any two stops**
+- **Travel mode per leg:** car/cab, bus, train, flight, bike/two-wheeler, walking, ferry or other. You can change it at any time for any single leg.
+- **Stop details:** planned arrival and departure (in the trip's time zone), how long you stay, and notes.
+- **Place search:** suggestions are biased toward the region of your trip, so "Pushkar" means Rajasthan.
+
+### Expenses (PDF §4.3)
+- **Entry in a few taps:**
+  - one big amount field
+  - quick title chips ("Dinner", "Cab", "Hotel"…), category, day and payer
+  - the split defaults to **everyone on the trip that day**
+- **Split types:** equal among selected people, exact amounts, shares, or percentages. A live preview shows each person's exact share before you save.
+- **Late joiners and leavers:**
+  - An expense on Day 2 never automatically includes someone who joins on Day 4.
+  - Only an admin can deliberately include someone outside their days, and the sheet marks such a person clearly.
+- **Booked in advance:** fixed costs (hotels, tickets) are entered up front with who pays and who shares. They are dated to the day they are *for*, and the form explains that.
+- **Exact rounding:** splits always add up to the total, to the paisa. For example, ₹1,000 ÷ 3 is ₹333.34 + ₹333.33 + ₹333.33.
+- **Other:** undo delete, search, and filters (mine / I paid / category / booked in advance).
+
+### Live balances (PDF §4.4)
+- Every person's running net balance (gets back / owes), with a bar for paid vs. share.
+- **"Balances as of":** a slider replays how the balances built up, day by day.
+- **"Why?" breakdown:** each balance lists every expense and payment behind it. It also says *why* someone wasn't charged, e.g. "Not charged — joined Day 4".
+
+### End-of-trip analysis (PDF §4.5)
+- An admin **closes the trip**: expenses and the route lock and the report becomes final. People can still record payments, and an admin can reopen the trip.
+- The report has:
+  - total cost, average per person and per day, and the biggest expense
+  - per-person spend: what each person consumed vs. what they paid
+  - a category donut, with a one-line takeaway
+  - a day-by-day chart, stacked by category
+  - "who spent on what", by person and category
+  - a **paid vs. consumed** chart
+  - the **minimised settlement plan**
+- Every chart also gives its exact numbers, either as a labelled value legend or a "Show numbers" table, so nothing relies on colour alone.
+
+### Experience (PDF §4.6)
+- **Design:** a "Sticker Pop" design system (warm cream, ink outlines, chunky shadows, one typeface). It is documented in [`docs/DESIGN.md`](docs/DESIGN.md).
+- **Mobile first:**
+  - On phones: a bottom tab bar with a central "+" for adding expenses, and full-screen sheets.
+  - On desktop: a sidebar and two-column layouts.
+  - Both were checked for horizontal overflow at 390 px.
+- **States:** a loading skeleton for each page, friendly empty states with the next action, error boundaries, an offline page, and inline form errors.
+- **Accessibility:**
+  - Proper labels, `aria` on custom controls, and keyboard drag-and-drop.
+  - Focus rings, the exact numbers behind every chart, and no information carried by colour alone.
+
+---
+
+## Extra features (PDF §6)
+
+Every item below is built, working, and was checked in the browser.
+
+| Feature | What it does |
+|---|---|
+| **Route map** | Leaflet + OpenStreetMap map of the stops with numbered pins and the route line. It updates live. Stops it can't place are listed with a "Find on map" button. |
+| **Travel-time estimates per leg** | Distance, plus a duration estimate for the chosen mode. You can type the real duration instead; the estimate is used when it's left blank. |
+| **UPI settle-up** | People can add their UPI ID. The settle-up screen offers a UPI deep link and a **QR code** for the exact amount, partial payments, and "mark paid" with a history. |
+| **"Why do I owe this?"** | A per-person breakdown of every expense and payment, including exclusions with reasons. |
+| **Presence timeline** | "Who's there when": a day-by-day chart of each person's days on the trip. |
+| **Activity feed** | Who added, edited, deleted, moved or settled what, and when. |
+| **Live presence + toasts** | Shows who else is viewing the trip right now, and announces their changes as they happen. |
+| **Budget** | An optional group budget, with a progress bar on the overview. |
+| **Multi-currency expenses** | Pay in USD, EUR, THB, JPY and more. The day's ECB rate is filled in (Frankfurter API) and can be edited. Conversion is exact integer maths, and the original amount is kept on the expense. If the rate service is down, you type the rate yourself. |
+| **CSV export** | Expenses with each person's share, plus balances and the settlement plan. Cells that could be read as spreadsheet formulas are neutralised. |
+| **Printable report / "Save PDF"** | A print stylesheet turns the trip report into a clean PDF: no navigation, real names, no buttons. |
+| **Installable PWA** | A web app manifest, maskable and Apple icons, a service worker and an offline page. Trip data is never cached, so balances are never stale. |
+| **Shares and percentage splits** | Beyond equal and exact splits. |
+| **Undo delete** | Deleting an expense can be undone for 10 seconds. |
+| **Getting-started checklist** | New trips show three steps: route, invite, first expense. Each step ticks itself off. |
+| **Conflict-safe editing** | If two people edit the same thing, the second save is refused with a clear "load their version" banner instead of silently overwriting. |
+| **One-click demo trip** | `/demo`, with your own fresh copy of the §9 scenario. |
+| **Guest sign-in** | Sign in with just a name, no account needed (60-day session). Google sign-in also works. |
+
+> AI features (place and food suggestions from PDF §9 step 8) are planned next and are not part of this build.
+
+---
+
+## How the money logic works
+
+All money logic is ordinary deterministic code in [`src/lib/money`](src/lib/money), covered by unit tests. No AI is involved in any calculation.
+
+### Amounts
+- Every amount is an **integer in minor units** (paise, cents, yen).
+- **Splitting** uses the *largest remainder* method. Each person gets the floor of their exact share. The leftover minor units go to the largest fractional parts, ties broken by join order. Splits therefore always add up exactly and give the same result every time.
+- **Foreign amounts** are converted with BigInt arithmetic, rounding half up, never floats. The server recomputes the converted amount itself rather than trusting the browser.
+
+### Late joiners and early leavers
+- Each person has an **active window**: `activeFrom` is the first day they share costs and `activeUntil` the last (empty means "to the end"). Days are calendar days in the trip's time zone.
+- An expense has a **participant mode**:
+  - **auto** (the default "split equally between everyone on the trip that day"): the people are worked out *when balances are computed*. That means everyone whose active window includes the expense's day. Fixing someone's join or leave day later re-splits every affected expense automatically.
+  - **custom**: exactly the listed people. Only an admin may list someone outside their active window. This is how "explicitly included" works (PDF §4.3/§5.1).
+- If nobody is active on an auto expense's day, the payer carries it alone, and the app explains this in the "Why?" breakdown.
+- Expense dates must fall within the trip. A trip can't be shortened while that would leave expenses, joiners or leavers outside its dates.
+
+### Balances
+- `net = paid − share + payments sent − payments received`.
+- The payer's own share is simply part of their share, so nobody owes themselves (§5.4).
+- Balances can be computed "as of" any day.
+
+### Settlement: fewest payments
+1. Everyone's net balance is computed. The balances sum to zero.
+2. The engine looks for the **largest number of disjoint zero-sum groups** of people. A group of *k* people settles in *k − 1* payments, so the total number of payments is `people with a non-zero balance − groups`. This is the provable minimum.
+3. It uses an exact subset search for up to 18 people with non-zero balances. Above that it falls back to greedy matching (largest debtor pays largest creditor).
+
+Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checked in the browser too: three people who each paid for the next one all show "settled", with no payments needed.
+
+### Concurrency (§5.7, §5.8)
+- **Versions:** trips, stops, expenses and people carry a version number. A save based on an old version is rejected and the editor sees "Someone else just changed this", with a button to load the latest.
+- **Stop order** uses **fractional indexing** (`COLLATE "C"` keys). Inserting a stop between two others writes one row and never renumbers the rest, so simultaneous inserts can't clobber each other.
+- **Live updates:** writes publish through Postgres `LISTEN/NOTIFY` to Server-Sent Events. This works across several server instances. Pages also refresh when the tab regains focus.
+
+---
+
+## Tech stack
+
+- **Framework:** Next.js 16 (App Router, Server Actions, Turbopack) · React 19 · TypeScript.
+- **Database:** PostgreSQL with Drizzle ORM and migrations in [`drizzle/`](drizzle/).
+- **Auth:** Auth.js v5, with Google OAuth and a guest credentials provider (JWT sessions).
+- **UI:** Tailwind CSS v4 · shadcn/ui component structure on Base UI primitives · lucide icons · Bricolage Grotesque (Google Fonts via `next/font`).
+- **Charts:** Recharts. **Map:** Leaflet + react-leaflet with OpenStreetMap tiles. **Place search:** Photon (komoot).
+- **Realtime:** Server-Sent Events + Postgres LISTEN/NOTIFY.
+- **Testing:** Vitest for the money engine (32 tests), with ESLint and Prettier.
+
+## Setup
+
+You need **Node.js 20+** (developed on Node 24) and **PostgreSQL 14+**.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <this repo> && cd tripsplit
+npm install
+
+# 1. Configure (see the table below)
+cp .env.example .env.local
+npx auth secret            # writes AUTH_SECRET into .env.local
+
+# 2. Create the database and tables
+createdb tripsplit         # or create it in pgAdmin
+npm run db:migrate
+
+# 3. Run
+npm run dev                # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000/demo> for the pre-filled trip, or sign in as a guest and create your own.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Useful scripts:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build && npm start` | Production build and server (`output: "standalone"`, ready for a container) |
+| `npm test` | Money-engine unit tests |
+| `npm run typecheck` · `npm run lint` | Type checks and lint |
+| `npm run db:migrate` · `npm run db:studio` | Apply migrations · browse the database |
 
-## Learn More
+### Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | PostgreSQL connection string. |
+| `AUTH_SECRET` | yes | Secret for signing sessions (`npx auth secret`). |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Google OAuth client. Without them the Google button is hidden and guest sign-in still works. Redirect URI: `<site>/api/auth/callback/google`. |
+| `GEMINI_API_KEY` | no | Reserved for the upcoming AI suggestions. Nothing uses it yet. |
+| `NEXT_PUBLIC_APP_URL` | no | Public base URL of the deployment. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+No secrets are committed. `.env*` files are git-ignored except `.env.example`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### External services and failures
+All external services are keyless and optional. The core app (trips, expenses, balances, settlement) never depends on them.
 
-## Deploy on Vercel
+| Service | Used for | If it fails |
+|---|---|---|
+| OpenStreetMap tiles | Map background | The map shows a blank background; pins, route and everything else keep working. |
+| Photon (komoot) | Place suggestions and coordinates | Suggestions don't appear and the field is plain text. Stops save without a pin and can be placed later ("Find on map"). Lookups time out after 2.5 s and never block a save. |
+| Frankfurter (ECB rates) | Suggested exchange rate | The form says the rate couldn't be fetched and you type it in. |
+| Google OAuth | Sign-in | Guest sign-in still works. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/                 routes: landing, /signin, /demo, /join/[code], /trips, /t/[tripId]/*, /privacy, /offline, API routes
+  components/trip/     trip screens (overview, route, expenses, balances, insights, people, settings) and sheets
+  lib/money/           deterministic money engine + tests (split, allocate, balances, settle, fx, analysis)
+  server/              server actions, auth/session guards, realtime, geocoding, demo seed
+  db/                  Drizzle schema and client
+drizzle/               SQL migrations
+docs/                  problem statement, requirements checklist, design system, progress log, screenshots
+```
+
+## Open-source libraries and boilerplate (declared per PDF §10)
+
+**Boilerplate:**
+- The project started from `create-next-app` (Next.js).
+- UI primitives were generated with the **shadcn/ui** CLI (Base UI flavour) and then restyled for this design.
+
+**Runtime libraries:**
+- Next.js · React · Auth.js (`next-auth`, `@auth/drizzle-adapter`)
+- Drizzle ORM · postgres.js
+- Base UI · shadcn · Tailwind CSS · tw-animate-css · class-variance-authority · `cn` · lucide-react
+- Recharts · Leaflet · react-leaflet
+- dnd-kit (`@dnd-kit/core`, `sortable`, `modifiers`, `utilities`)
+- fractional-indexing · qrcode.react · sonner
+- zod · date-fns · `@date-fns/tz` · nanoid · server-only
+- `@google/genai` (installed for the upcoming AI step)
+
+**Development tools:**
+- TypeScript · ESLint (`eslint-config-next`)
+- Prettier (+ Tailwind plugin)
+- Vitest · drizzle-kit · tsx · dotenv
+- sharp (renders the app icons, `scripts/make-icons.mjs`)
+
+**Data and services:**
+- © OpenStreetMap contributors (map tiles)
+- Photon by komoot (geocoding)
+- Frankfurter (European Central Bank reference rates)
+- Google Fonts: Bricolage Grotesque
+
+All of these are used under their open-source licences. No other code was copied in.

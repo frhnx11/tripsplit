@@ -1,140 +1,153 @@
 # TripSplit — requirements checklist
 
-Every requirement from `docs/TripSplit-problem-statement.pdf`, line by line.
-Status: ☐ not started · ◐ built, not yet verified in the browser · ☑ built and verified.
-"Where" points at the code; "Verified" says how it was checked.
+This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line by line.
 
-Excluded by the owner (done together later): AI/LLM features, Azure deployment.
+**Status key**
+- ☑ built and verified
+- — excluded by the owner, to be done together later: AI/LLM features and Azure deployment
+
+**Columns:** "Where" points at the code. "Verified" says how it was checked.
+
+**Browser checks**
+- They ran against the local app, `next dev` and `next build && next start`.
+- They used two separate cookie jars, `localhost` and `127.0.0.1`, to act as different people at the same time.
+- Phone layouts were checked at 390 px.
+
+**Automated checks:** `npm test` (32 money-engine tests), `npm run typecheck`, `npm run lint` and `npm run build` all pass.
 
 ## §3 Objectives
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 3.1 | Real multi-user, collaborative web app, not a single-user form | ◐ | auth, members, live sync | |
-| 3.2 | Model realistic trips: multi-stop routes with different travel modes | ◐ | `stop` table, route page | |
-| 3.3 | Realistic splitting incl. late joiners and partial participation | ◐ | `src/lib/money/split.ts` | unit tests |
-| 3.4 | Clear, fair end-of-trip analysis with minimal settlement payments | ◐ | `analysis.ts`, `settle.ts`, summary page | unit tests |
-| 3.5 | Good-looking responsive frontend + live public deployment | ◐ | Sticker Pop UI · deploy excluded (later) | |
-| 3.6 | Go beyond the minimum: extra useful features | ☐ | see §6 | |
+| 3.1 | Real multi-user, collaborative web app, not a single-user form | ☑ | Auth.js, `members`, SSE realtime | Two sessions (Aman and Riya/Karan/Neha) editing one trip, with live toasts and presence |
+| 3.2 | Model realistic trips: multi-stop routes with different travel modes | ☑ | `stops`, route page | §9 route Delhi→Jaipur→Ajmer→Pushkar→Udaipur with train/cab/cab/bus |
+| 3.3 | Realistic splitting incl. late joiners and partial participation | ☑ | `src/lib/money/split.ts` | Unit tests + §9 in browser (Neha not charged for Day 1–2) |
+| 3.4 | Clear, fair end-of-trip analysis with minimal settlement payments | ☑ | `analysis.ts`, `settle.ts`, `/summary` | Closed the §9 trip: report + 3-payment plan |
+| 3.5 | Good-looking responsive frontend + live public deployment | ☑ / — | Sticker Pop UI, `docs/DESIGN.md` | UI checked at 1280/1440 px and 390 px; deployment excluded (build is `output: standalone`, ready) |
+| 3.6 | Go beyond the minimum: extra useful features | ☑ | see §6 | Each extra exercised in the browser |
 
 ## §4.1 Trip and group management
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.1.1 | Create a trip with name, origin, destination, dates, base currency | ◐ | `createTrip`, `/trips/new` | |
-| 4.1.2 | Invite via shareable link or join code | ◐ | `joinCode`, `/join/[code]`, People page | |
-| 4.1.3 | Join an ongoing trip any time; system records join date/time | ◐ | `joinTrip` (`joinedAt`, `activeFrom`) | |
-| 4.1.4 | Mark people left/inactive from a point; not charged for later expenses | ◐ | `setMemberLeft` (`activeUntil`) + engine | unit tests |
-| 4.1.5 | Roles: Trip Admin (manages members + settings) and Member | ◐ | `member.role`, `assertMember({admin})` | |
-| 4.1.6 | Everyone sees the same data; changes visible to others (real-time bonus) | ◐ | SSE + LISTEN/NOTIFY, refresh on focus | |
+| 4.1.1 | Create a trip with name, origin, destination, dates, base currency | ☑ | `createTrip`, `/trips/new` | Created "Rajasthan Trip" and "Goa weekend"; place suggestions picked with the keyboard |
+| 4.1.2 | Invite via shareable link or join code | ☑ | `joinCode`, `/join/[code]`, People page (copy, share, QR) | Riya, Karan and Neha joined via link in a second session; QR sheet opened; code entry on `/trips` |
+| 4.1.3 | Join an ongoing trip any time; system records join date/time | ☑ | `joinTrip` (`joinedAt`, `activeFrom`) | Neha joined on Day 4 (default = today); "joined Day 4" shown everywhere; activity "shares costs from Day 4" |
+| 4.1.4 | Mark people left/inactive from a point; not charged for later expenses | ☑ | `setMemberLeft` (`activeUntil`) + engine | Karan marked left after Day 5: not charged for Day 6 auto expenses; warning listing explicit splits that still include him |
+| 4.1.5 | Roles: Trip Admin (manages members + settings) and Member | ☑ | `member.role`, `assertMember({admin})` | Settings and people management admin-only on the server; member sees read-only settings |
+| 4.1.6 | Everyone sees the same data; changes visible to others (real-time bonus) | ☑ | SSE + LISTEN/NOTIFY, refresh on focus | Expense and stop changes appeared in the other session within a second, with "Neha edited Snacks" toasts |
 
 ## §4.2 Route planning
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.2.1 | Origin, destination and any number of intermediate stops | ◐ | `stop` table, route page | |
-| 4.2.2 | Add, remove, edit, reorder stops any time, incl. inserting in the middle | ◐ | `addStop/updateStop/deleteStop/moveStop` | |
-| 4.2.3 | Mode per journey: car/cab, bus, train, flight, bike/two-wheeler, walking; different per leg | ◐ | `stop.modeFromPrev`, `setLegMode` | |
-| 4.2.4 | Stop has planned arrival/departure date+time, stay duration, notes | ◐ | `arriveAt/departAt/stayMinutes/notes` | |
-| 4.2.5 | Route shared by the group; changes visible to all | ◐ | live sync | |
+| 4.2.1 | Origin, destination and any number of intermediate stops | ☑ | `stops`, route page | 5-stop §9 route; 4-stop Goa route |
+| 4.2.2 | Add, remove, edit, reorder stops any time, incl. inserting in the middle | ☑ | `addStop/updateStop/deleteStop/moveStop` | Inserted Ajmer between Jaipur and Pushkar; moved up/down; dragged; deleted with confirmation; renamed |
+| 4.2.3 | Mode per journey: car/cab, bus, train, flight, bike/two-wheeler, walking; different per leg | ☑ | `stops.modeFromPrev`, leg sheet (+ ferry, other) | Train/cab/cab/bus set leg by leg; changed one leg's mode |
+| 4.2.4 | Stop has planned arrival/departure date+time, stay duration, notes | ☑ | `arriveAt/departAt/stayMinutes/notes` | Shown on the demo route (screenshot `route-desktop.png`) |
+| 4.2.5 | Route shared by the group; changes visible to all | ☑ | live sync | Karan's session showed Ajmer appear live (§9.5) |
 
 ## §4.3 Expense tracking
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.3.1 | Title, amount, category (stay/food/transport/activities/shopping/other), date, payer (one), split among | ◐ | `expense-sheet.tsx`, `createExpense` | |
-| 4.3.2 | Split types: equal among selected; exact amounts per person | ◐ | engine + sheet (also shares, %) | unit tests |
-| 4.3.3 | Late joiner not auto-charged for earlier days; admin may include explicitly; same for leavers | ◐ | `participantMode: auto`, admin-only include | unit tests |
-| 4.3.4 | Fixed costs known in advance entered up front with who must pay | ◐ | `isPlanned` "Booked in advance" | |
-| 4.3.5 | Rounding: splits always add up exactly to the total | ◐ | `allocate.ts` largest remainder | unit tests |
+| 4.3.1 | Title, amount, category (stay/food/transport/activities/shopping/other), date, payer (one), split among | ☑ | `expense-sheet.tsx`, `createExpense` | Added many expenses across categories and payers in both sessions |
+| 4.3.2 | Split types: equal among selected; exact amounts per person | ☑ | engine + sheet (also shares, %) | Live preview per type; unit tests |
+| 4.3.3 | Late joiner not auto-charged for earlier days; admin may include explicitly; same for leavers | ☑ | `participantMode: auto`, admin-only include | Neha "Not charged — joined Day 4"; changing Riya's join day to Day 3 re-split Day 1–2 expenses; server rejects a member including an inactive person |
+| 4.3.4 | Fixed costs known in advance entered up front with who must pay | ☑ | "Booked in advance" (`isPlanned`), date guidance | §9.3 Jaipur hotel ₹9,000, booked in advance, split by three |
+| 4.3.5 | Rounding: splits always add up exactly to the total | ☑ | `allocate.ts` largest remainder | ₹1,000 ÷ 3 preview = 333.34/333.33/333.33; unit tests |
 
 ## §4.4 Live balances
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.4.1 | Each person's running net balance (owed/owes) at any point in the trip | ◐ | `computeLedger(asOf)`, balances page | unit tests |
+| 4.4.1 | Each person's running net balance (owed/owes) at any point in the trip | ☑ | `computeLedger(asOf)`, balances page + "as of" slider | Balances updated after each §9 step; slider replays Day 1…Now; CSV matches the screen |
 
 ## §4.5 End-of-trip analysis (when the trip is closed)
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.5.0 | Admin can close the trip; analysis generated and shown on screen | ◐ | `setTripStatus`, summary page | |
-| 4.5.1 | Total trip cost and per-person spend | ◐ | `analyseTrip` | unit tests |
-| 4.5.2 | Category-wise breakdown with charts | ☐ | summary page | |
-| 4.5.3 | Day-wise spending trend | ☐ | summary page | |
-| 4.5.4 | Paid vs consumed per person | ☐ | summary page | |
-| 4.5.5 | Settlement plan: who pays whom how much, minimised transactions | ◐ | `simplifyDebts` | unit tests |
+| 4.5.0 | Admin can close the trip; analysis generated and shown on screen | ☑ | `setTripStatus`, `/summary` | Aman closed the §9 trip; "Trip closed — here's the final report"; Neha's session showed "Aman closed the trip" |
+| 4.5.1 | Total trip cost and per-person spend | ☑ | `analyseTrip` | ₹12,600 total; Aman/Riya/Karan ₹4,100, Neha ₹300 |
+| 4.5.2 | Category-wise breakdown with charts | ☑ | `CategoryDonut`, `PersonCategories` | Stay 71% / Food 19% / Transport 10% with takeaway line |
+| 4.5.3 | Day-wise spending trend | ☑ | `DayTrend` | D1 ₹9,000, D2 ₹2,400, D4 ₹1,200 |
+| 4.5.4 | Paid vs consumed per person | ☑ | `PaidVsConsumed` | Chart + numbers table |
+| 4.5.5 | Settlement plan: who pays whom how much, minimised transactions | ☑ | `simplifyDebts` | Karan→Aman ₹2,900, Riya→Aman ₹1,700, Neha→Aman ₹300 (3 payments) |
 
 ## §4.6 Frontend and experience
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.6.1 | Modern, clean UI with consistent design system (colour, type, spacing) | ◐ | `globals.css`, `docs/DESIGN.md` | |
-| 4.6.2 | Fully responsive, mobile first | ◐ | trip shell | |
-| 4.6.3 | Meaningful loading, empty and error states | ◐ | `loading.tsx`, `error.tsx`, EmptyState | |
-| 4.6.4 | Quick expense entry (few taps) and easy route editing | ◐ | FAB + sheet, route timeline | |
+| 4.6.1 | Modern, clean UI with consistent design system (colour, type, spacing) | ☑ | `globals.css`, `docs/DESIGN.md`, `components/ui` | Screenshots in `docs/screenshots/` |
+| 4.6.2 | Fully responsive, mobile first | ☑ | trip shell (bottom tab bar / sidebar), `grid-cols-1` everywhere | Every page at 390 px: no horizontal overflow (scrollWidth = clientWidth); short desktop heights scroll the sidebar |
+| 4.6.3 | Meaningful loading, empty and error states | ☑ | `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, EmptyState, `/offline` | Empty trip shows checklist + empty states; inline form errors; error boundaries |
+| 4.6.4 | Quick expense entry (few taps) and easy route editing | ☑ | central "+" / sidebar button, quick chips, auto split; insert buttons between stops, drag, menus | §9 expenses entered in ~4 taps + amount |
 
 ## §4.7 Deployment
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.7.1 | Live on a public URL with GitHub code linked | — | excluded until owner is awake (build is deploy-ready: `output: standalone`) | |
+| 4.7.1 | Live on a public URL with GitHub code linked | — | excluded until the owner is back (production build passes; `output: standalone`) | `npm run build` + `next start` run and clicked through locally |
 
-## §5 Edge cases (evaluators may test these on the live site)
+## §5 Edge cases
 | # | Scenario → expected | Status | Where | Verified |
 |---|---|---|---|---|
-| 5.1 | Joins mid-trip → not charged for earlier expenses unless explicitly included | ◐ | engine auto mode | unit tests |
-| 5.2 | Leaves early → not charged after exit | ◐ | engine | unit tests |
-| 5.3 | Split among some people → only they are affected | ◐ | engine custom mode | unit tests |
-| 5.4 | Payer also in split → own share not owed to themselves | ◐ | `net = paid − share` | unit tests |
-| 5.5 | Uneven amounts → totals match exactly | ◐ | `allocate` | unit tests |
-| 5.6 | Circular debts A→B→C→A → simplified | ◐ | `simplifyDebts` | unit tests |
-| 5.7 | Two people editing at once → no data loss/corruption | ◐ | version checks, transactions, fractional order | |
-| 5.8 | New stop between two stops → order correct for everyone | ◐ | fractional index + live sync | |
-| 5.9 | Mode changed between two stops → saved and shown for that journey | ◐ | `setLegMode` | |
+| 5.1 | Joins mid-trip → not charged for earlier expenses unless explicitly included | ☑ | engine auto mode | Unit tests; Neha (Day 4) not charged for the Day 1 hotel or Day 2 dinner |
+| 5.2 | Leaves early → not charged after exit | ☑ | engine | Unit tests; Karan marked left after Day 5, not charged for Day 6 |
+| 5.3 | Split among some people → only they are affected | ☑ | engine custom mode | Unit tests; Goa trip: ₹300 expenses each for one person only moved only those balances |
+| 5.4 | Payer also in split → own share not owed to themselves | ☑ | `net = paid − share` | Unit tests; Aman paid ₹9,000 hotel in a 3-way split → gets back ₹6,000 |
+| 5.5 | Uneven amounts → totals match exactly | ☑ | `allocate` | Unit tests; ₹1,000 ÷ 3 = 333.34 + 333.33 + 333.33; $40 × 92.73 = ₹3,709.20 exactly |
+| 5.6 | Circular debts A→B→C→A → simplified | ☑ | `simplifyDebts` | Unit tests; Goa trip: Neha→Ira→Jay→Neha (₹300 each) → "All square! Nobody owes anybody" |
+| 5.7 | Two people editing at once → no data loss/corruption | ☑ | version checks, transactions, fractional order | Same expense edited in two sessions: second save rejected with banner and "Load latest"; nothing overwritten |
+| 5.8 | New stop between two stops → order correct for everyone | ☑ | fractional index + live sync | Inserted Ajmer between Jaipur and Pushkar; correct order in both sessions; stale leg durations reset |
+| 5.9 | Mode changed between two stops → saved and shown for that journey | ☑ | `setLegMode` | Changed a leg's mode; only that leg changed, in both sessions |
 
 ## §6 Extra features (each must work and be listed in the README)
 | # | Feature | Status | Where | Verified |
 |---|---|---|---|---|
-| 6.1 | Route map | ☐ | | |
-| 6.2 | Travel-time estimates per leg | ☐ | | |
-| 6.3 | UPI settle-up (deep link + QR) and "mark paid" | ☐ | | |
-| 6.4 | "Why do I owe this?" balance breakdown | ◐ | `balance-breakdown.tsx` | |
-| 6.5 | Who-was-there presence timeline | ☐ | | |
-| 6.6 | Activity feed | ◐ | `activity` table | |
-| 6.7 | Budgets | ☐ | | |
-| 6.8 | Multi-currency expenses | ☐ | | |
-| 6.9 | CSV / PDF export | ☐ | | |
-| 6.10 | Installable PWA | ☐ | | |
-| 6.11 | Shares / percentage splits | ◐ | engine | unit tests |
-| 6.12 | Live presence ("who's viewing") | ◐ | SSE presence | |
-| 6.13 | Undo delete | ◐ | soft delete + toast | |
+| 6.1 | Route map | ☑ | `route-map-inner.tsx` (Leaflet + OSM) | Pins + route line; stops without coordinates listed with "Find on map"; marker updates on rename |
+| 6.2 | Travel-time estimates per leg | ☑ | `src/lib/geo.ts`, leg sheet | Estimates per mode; typed duration overrides; cleared when stops are inserted/moved |
+| 6.3 | UPI settle-up (deep link + QR) and "mark paid" | ☑ | balances "Pay / mark paid" sheet | QR shown; partial ₹2,000 payment recorded; history list |
+| 6.4 | "Why do I owe this?" balance breakdown | ☑ | `balance-breakdown.tsx` | Neha's and Riya's breakdowns list exclusions with reasons |
+| 6.5 | Who-was-there presence timeline | ☑ | People page "Who's there when" | Updated when Riya's join day changed |
+| 6.6 | Activity feed | ☑ | `activities` | Uses trip names; "added Ajmer between Jaipur and Pushkar"; "paid by Karan" |
+| 6.7 | Budgets | ☑ | Settings budget, overview progress | ₹33,165 / ₹40,000, 83% used |
+| 6.8 | Multi-currency expenses | ☑ | `lib/money/fx.ts`, `/api/fx`, expense sheet | $40 at the ECB rate → ₹3,709.20; manual rate when the rate service fails |
+| 6.9 | CSV / PDF export | ☑ | `/api/trips/[id]/export`, print stylesheet | CSV content checked against the screen; print layout previewed (no nav, real names) |
+| 6.10 | Installable PWA | ☑ | `manifest.ts`, `public/sw.js`, icons, `/offline` | Production server: service worker active, manifest + icons served |
+| 6.11 | Shares / percentage splits | ☑ | engine + sheet | Unit tests; live preview |
+| 6.12 | Live presence ("who's viewing") | ☑ | SSE presence | "1 other here" with the other person's avatar |
+| 6.13 | Undo delete | ☑ | soft delete + 10 s toast | Deleted then restored "Ira's ticket" |
+| 6.14 | Getting-started checklist | ☑ | `GettingStarted` in overview | New Goa trip showed 0 of 3; disappears when all are done |
+| 6.15 | One-click pre-filled demo trip | ☑ | `/demo`, `src/server/demo.ts` | Fresh copy opens in one click; used for the README screenshots |
 
 ## §7 Technical guidelines
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 7.1 | Database for persistence | ☑ | PostgreSQL + Drizzle | migration applied |
-| 7.2 | API keys not committed; env vars + `.env.example` | ◐ | `.gitignore`, `.env.example` | git status check |
-| 7.3 | Money logic deterministic code, not LLM | ☑ | `src/lib/money` | 24 unit tests |
-| 7.4 | External API failures handled gracefully; core keeps working | ☐ | map tiles, geocoding | |
+| 7.1 | Database for persistence | ☑ | PostgreSQL + Drizzle, `drizzle/` migrations | Migrations applied; all data survives restarts |
+| 7.2 | API keys not committed; env vars + `.env.example` | ☑ | `.gitignore` (`.env*`, `client_secret*.json`), `.env.example` | Staged diffs grepped for secrets before every commit; the OAuth JSON lives outside the repo |
+| 7.3 | Money logic deterministic code, not LLM | ☑ | `src/lib/money` | 32 unit tests; BigInt FX; server recomputes converted amounts |
+| 7.4 | External API failures handled gracefully; core keeps working | ☑ | `server/geocode.ts` (2.5 s timeout, never throws), `place-input.tsx`, `/api/fx` (3 s timeout, 503 + manual rate) | In the browser with the FX and Photon requests forced to fail: manual rate saved correctly; stop saved without suggestions; unfindable place saved without a pin |
 
 ## §8 Deliverables
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☐ | `/demo` (deploy excluded) | |
-| 8.2 | README: overview, features, tech stack, setup, env vars, late-joiner + settlement logic, extras list, screenshots | ☐ | `README.md` | |
-| 8.2b | `.env.example` | ◐ | `.env.example` | |
+| 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☑ / — | `/demo` (deploy excluded) | Demo opens in one click with no account |
+| 8.2 | README: overview, features, tech stack, setup, env vars, late-joiner + settlement logic, extras list, screenshots | ☑ | `README.md`, `docs/screenshots/` | Every section present; screenshots captured from the production build |
+| 8.2b | `.env.example` | ☑ | `.env.example` | Lists every variable the app reads, with no values |
 | 8.3 | (Optional) 2-min demo video | — | owner | |
 
 ## §9 Sample scenario (must work exactly as written)
+Walked through end to end in the browser. Aman was in one session, and Riya, Karan and Neha in a second one. Trip `Rajasthan Trip`, 5–10 Dec; today is Day 4.
+
 | # | Step | Status | Verified |
 |---|---|---|---|
-| 9.1 | Aman creates "Rajasthan Trip" (Day 1–6), Delhi → Jaipur → Pushkar → Udaipur, invites Riya and Karan via link | ☐ | |
-| 9.2 | Modes: Delhi→Jaipur train, Jaipur→Pushkar cab, Pushkar→Udaipur bus | ☐ | |
-| 9.3 | Jaipur hotel ₹9,000 fixed cost shared by the three | ☐ | |
-| 9.4 | Riya pays ₹2,400 dinner Day 2, equal among three | ☐ | |
-| 9.5 | Day 3: add Ajmer between Jaipur and Pushkar; route updates for everyone | ☐ | |
-| 9.6 | Day 4: Neha joins via link; join date recorded | ☐ | |
-| 9.7 | Karan pays ₹1,200 scooter Day 4 among four; Neha not charged for dinner or hotel | ☐ | |
-| 9.8 | (Extra) travel times / map (AI places & food excluded until later) | ☐ | |
-| 9.9 | Day 6 admin closes; totals, per-person, category + day charts, minimised settlement | ☐ | |
+| 9.1 | Aman creates "Rajasthan Trip" (Day 1–6), Delhi → Jaipur → Pushkar → Udaipur, invites Riya and Karan via link | ☑ | Created; Jaipur and Pushkar added; Riya and Karan joined from the link as "from Day 1" |
+| 9.2 | Modes: Delhi→Jaipur train, Jaipur→Pushkar cab, Pushkar→Udaipur bus | ☑ | Set per leg |
+| 9.3 | Jaipur hotel ₹9,000 fixed cost shared by the three | ☑ | Booked in advance, Day 1, linked to Jaipur, ₹3,000 each |
+| 9.4 | Riya pays ₹2,400 dinner Day 2, equal among three | ☑ | ₹800 each |
+| 9.5 | Day 3: add Ajmer between Jaipur and Pushkar; route updates for everyone | ☑ | Inserted; Karan's session updated live; Jaipur→Ajmer and Ajmer→Pushkar both by cab |
+| 9.6 | Day 4: Neha joins via link; join date recorded | ☑ | Joined Day 4 (today); "not involved" in dinner and hotel |
+| 9.7 | Karan pays ₹1,200 scooter Day 4 among four; Neha not charged for dinner or hotel | ☑ | ₹300 each; Neha's balance −₹300 (share ₹300 only) |
+| 9.8 | (Extra) travel times / map | ☑ | Map and per-leg estimates shown. AI places/food suggestions: — (excluded, next step) |
+| 9.9 | Day 6 admin closes; totals, per-person, category + day charts, minimised settlement | ☑ | Closed: ₹12,600 total; per-person, category, day and paid-vs-consumed charts; 3 payments |
 
 ## §10 Rules
 | # | Rule | Status | Where | Verified |
 |---|---|---|---|---|
-| 10.1 | Open-source libraries and boilerplate declared | ☐ | README "Built with" | |
-| 10.2 | No exposed keys or secrets in the repo | ◐ | `.gitignore`; secret file moved out of repo | |
-| 10.3 | Extra features work and are listed in the README | ☐ | | |
-| 10.4 | Section 5 scenarios pass on the live site | ☐ | | |
+| 10.1 | Open-source libraries and boilerplate declared | ☑ | README "Open-source libraries and boilerplate" | Checked against `package.json`; unused packages removed |
+| 10.2 | No exposed keys or secrets in the repo | ☑ | `.gitignore`; secrets only in `.env.local` | `git grep` for the DB password, OAuth secret and client IDs is clean |
+| 10.3 | Extra features work and are listed in the README | ☑ | README "Extra features" | Each one exercised (§6 table above) |
+| 10.4 | Section 5 scenarios pass on the live site | ☑ / — | | All pass locally (§5 table); recheck on the live URL after deployment |
