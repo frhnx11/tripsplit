@@ -22,10 +22,15 @@ interface PhotonFeature {
   };
 }
 
-export async function searchPlaces(query: string, opts: { signal?: AbortSignal; limit?: number } = {}) {
+export async function searchPlaces(
+  query: string,
+  opts: { signal?: AbortSignal; limit?: number; near?: { lat: number; lng: number } | null } = {},
+) {
   const q = query.trim();
   if (q.length < 2) return [];
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${opts.limit ?? 6}&lang=en`;
+  let url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${opts.limit ?? 6}&lang=en`;
+  // Prefer places near the rest of the trip ("Pushkar" → Rajasthan, not Belarus). Only a rough point is sent.
+  if (opts.near) url += `&lat=${opts.near.lat.toFixed(2)}&lon=${opts.near.lng.toFixed(2)}&location_bias_scale=0.5`;
   const res = await fetch(url, { signal: opts.signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
   const data = (await res.json()) as { features?: PhotonFeature[] };

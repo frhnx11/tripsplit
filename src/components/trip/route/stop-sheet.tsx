@@ -46,6 +46,14 @@ function fromStop(stop: StopView | undefined, tz: string): FormState {
 
 export function StopSheet({ target, onClose }: { target: StopSheetTarget; onClose: () => void }) {
   const { view, trip } = useTrip();
+  // Centre of the stops already on the map, to bias place search toward this trip's region.
+  const located = view.stops.filter((s) => s.lat != null && s.lng != null);
+  const near = located.length
+    ? {
+        lat: located.reduce((a, s) => a + s.lat!, 0) / located.length,
+        lng: located.reduce((a, s) => a + s.lng!, 0) / located.length,
+      }
+    : null;
   const router = useRouter();
   const stops = view.stops;
   const editing = target?.kind === "edit" ? stops.find((s) => s.id === target.stopId) : undefined;
@@ -165,6 +173,7 @@ export function StopSheet({ target, onClose }: { target: StopSheetTarget; onClos
           </Label>
           <PlaceInput
             id="stop-name"
+            near={near}
             autoFocus={target?.kind === "add"}
             placeholder="Search a city or place — e.g. Ajmer"
             value={form.name}
@@ -181,7 +190,7 @@ export function StopSheet({ target, onClose }: { target: StopSheetTarget; onClos
           />
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="arrive" className="font-bold">
               Arrive

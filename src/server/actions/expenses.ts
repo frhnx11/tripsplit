@@ -19,8 +19,14 @@ function normalizeCurrency<T extends ExpenseFields>(v: T, tripCurrency: string):
   if (!v.originalCurrency || v.originalCurrency === tripCurrency) {
     return { ...v, originalCurrency: null, originalAmountMinor: null, fxRate: null };
   }
-  if (!v.originalAmountMinor || !v.fxRate) throw new ActionError("Enter the amount and the exchange rate");
-  const amountMinor = convertMinor(v.originalAmountMinor, v.originalCurrency, tripCurrency, v.fxRate);
+  if (!v.originalAmountMinor || !v.fxRate)
+    throw new ActionError("Enter the amount and the exchange rate");
+  const amountMinor = convertMinor(
+    v.originalAmountMinor,
+    v.originalCurrency,
+    tripCurrency,
+    v.fxRate,
+  );
   if (!amountMinor) throw new ActionError("Check the exchange rate");
   return { ...v, amountMinor };
 }
@@ -109,15 +115,25 @@ export async function createExpense(input: z.input<typeof expenseSchema>) {
     const { user, trip, member } = await assertMember(parsed.tripId);
     const v = normalizeCurrency(parsed, trip.currency);
     const splits = await validateExpense(v, member);
+    const payerName =
+      v.paidById === member.id
+        ? member.displayName
+        : ((
+            await db
+              .select({ n: members.displayName })
+              .from(members)
+              .where(eq(members.id, v.paidById))
+              .limit(1)
+          )[0]?.n ?? "someone");
     const expenseId = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(expenses)
         .values({ tripId: v.tripId, ...fields(v), createdById: user.id, updatedById: user.id })
         .returning({ id: expenses.id });
       if (splits.length) {
-        await tx.insert(expenseSplits).values(
-          splits.map((s) => ({ expenseId: row.id, memberId: s.memberId, value: s.value })),
-        );
+        await tx
+          .insert(expenseSplits)
+          .values(splits.map((s) => ({ expenseId: row.id, memberId: s.memberId, value: s.value })));
       }
       return row.id;
     });
@@ -125,7 +141,9 @@ export async function createExpense(input: z.input<typeof expenseSchema>) {
       v.tripId,
       user,
       "expense.add",
-      `${user.name} added ${v.title} (${formatMoney(v.amountMinor, trip.currency)})`,
+      `${user.name} added ${v.title} (${formatMoney(v.amountMinor, trip.currency)}${
+        v.paidById !== member.id ? `, paid by ${payerName}` : ""
+      })`,
       { expenseId },
     );
     return { expenseId };
@@ -155,9 +173,11 @@ export async function updateExpense(input: z.input<typeof expenseUpdateSchema>) 
       if (!updated[0]) conflict("expense");
       await tx.delete(expenseSplits).where(eq(expenseSplits.expenseId, v.expenseId));
       if (splits.length) {
-        await tx.insert(expenseSplits).values(
-          splits.map((s) => ({ expenseId: v.expenseId, memberId: s.memberId, value: s.value })),
-        );
+        await tx
+          .insert(expenseSplits)
+          .values(
+            splits.map((s) => ({ expenseId: v.expenseId, memberId: s.memberId, value: s.value })),
+          );
       }
     });
     await afterChange(

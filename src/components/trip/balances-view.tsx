@@ -67,7 +67,7 @@ export function BalancesView() {
           Balances appear as soon as someone adds an expense.
         </EmptyState>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="flex flex-col gap-5 lg:col-span-7">
             {/* Point-in-time slider */}
             <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
@@ -119,27 +119,35 @@ export function BalancesView() {
                         className="group flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-muted"
                         aria-label={`${m.displayName}: ${b.net > 0 ? "gets" : b.net < 0 ? "owes" : "settled"} ${money(Math.abs(b.net))}. Show why.`}
                       >
-                        <MemberAvatar name={m.displayName} color={m.color} image={m.image} size="md" dimmed={asOf !== NOW && asOf < m.activeFrom} />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 font-bold">
-                            <span className="truncate">{m.id === me.id ? `${m.displayName} (you)` : m.displayName}</span>
-                            {asOf !== NOW && asOf < m.activeFrom && (
-                              <span className="text-xs font-semibold text-muted-foreground">joins {day(m.activeFrom)}</span>
-                            )}
-                          </span>
-                          <span className="mt-1 flex h-2.5 items-center">
-                            <span className="relative h-2.5 w-full overflow-hidden rounded-full bg-cream">
-                              <span
-                                className={cn("absolute inset-y-0 left-0 rounded-full", b.net >= 0 ? "bg-[#2fbf86]" : "bg-[#f06a92]")}
-                                style={{ width }}
-                              />
+                        <MemberAvatar
+                          name={m.displayName}
+                          color={m.color}
+                          image={m.image}
+                          size="md"
+                          dimmed={asOf !== NOW && asOf < m.activeFrom}
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="flex items-center gap-2">
+                            <span className="flex min-w-0 flex-1 items-center gap-1.5 font-bold">
+                              <span className="truncate">{m.id === me.id ? "You" : m.displayName}</span>
+                              {asOf !== NOW && asOf < m.activeFrom && (
+                                <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+                                  joins {day(m.activeFrom)}
+                                </span>
+                              )}
                             </span>
+                            <BalanceChip net={b.net} />
                           </span>
-                          <span className="mt-1 block text-[11px] font-semibold text-muted-foreground">
+                          <span className="relative h-2.5 w-full overflow-hidden rounded-full bg-cream">
+                            <span
+                              className={cn("absolute inset-y-0 left-0 rounded-full", b.net >= 0 ? "bg-[#2fbf86]" : "bg-[#f06a92]")}
+                              style={{ width }}
+                            />
+                          </span>
+                          <span className="block text-[11px] font-semibold text-muted-foreground">
                             paid {money(b.paid)} · share {money(b.share)}
                           </span>
                         </span>
-                        <BalanceChip net={b.net} />
                         <HelpCircle className="size-4 shrink-0 opacity-40 group-hover:opacity-80" aria-hidden />
                       </button>
                     </li>

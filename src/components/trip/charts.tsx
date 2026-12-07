@@ -144,7 +144,7 @@ export function CategoryDonut({
   );
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,15rem)_1fr]">
+      <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,15rem)_1fr]">
         <div className="relative mx-auto aspect-square w-full max-w-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>

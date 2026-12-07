@@ -27,8 +27,13 @@ export function SummaryView() {
   const [confirm, setConfirm] = React.useState<"close" | "reopen" | null>(null);
   const name = (id: string) => (id === me.id ? "You" : (memberById.get(id)?.displayName ?? "Someone"));
   const activeDays = a.byDay.filter((d) => d.amount > 0).length;
-  const topSpender = [...a.perPerson].sort((x, y) => y.share - x.share)[0];
-  const topPayer = [...a.perPerson].sort((x, y) => y.paid - x.paid)[0];
+  // Only crown someone when they're strictly ahead: a tie gets no badge.
+  const leader = (key: "share" | "paid") => {
+    const [first, second] = [...a.perPerson].sort((x, y) => y[key] - x[key]);
+    return first && first[key] > 0 && (!second || first[key] > second[key]) ? first : undefined;
+  };
+  const topSpender = leader("share");
+  const topPayer = leader("paid");
 
   return (
     <div className="print:text-black">
@@ -95,8 +100,12 @@ export function SummaryView() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold">{m.displayName}</span>
                       <span className="block text-xs font-semibold text-muted-foreground">
-                        {m.activeFrom > trip.startDate ? `joined ${day(m.activeFrom)}` : "whole trip"}
-                        {m.activeUntil && ` · left after ${day(m.activeUntil)}`}
+                        {[
+                          m.activeFrom > trip.startDate && `joined ${day(m.activeFrom)}`,
+                          m.activeUntil && m.activeUntil < trip.endDate && `left after ${day(m.activeUntil)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "whole trip"}
                       </span>
                     </span>
                     <span className="text-right text-xs font-semibold text-muted-foreground">
@@ -121,7 +130,7 @@ export function SummaryView() {
             </div>
           </ChartCard>
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <ChartCard title="By category" subtitle="Where the money went.">
               <CategoryDonut data={a.byCategory} total={a.total} />
             </ChartCard>

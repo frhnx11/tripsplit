@@ -30,6 +30,11 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
       yourName: defaultName,
     };
   });
+  type Point = { lat: number; lng: number };
+  const [points, setPoints] = React.useState<{ origin: Point | null; destination: Point | null }>({
+    origin: null,
+    destination: null,
+  });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
@@ -51,9 +56,9 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
     if (Object.values(next).some(Boolean)) return;
     setFormError(null);
     startTransition(async () => {
-      const res = await createTrip(form);
+      const res = await createTrip({ ...form, originPoint: points.origin, destinationPoint: points.destination });
       if (!res.ok) return setFormError(res.error);
-      router.push(`/t/${res.data.tripId}?welcome=1`);
+      router.push(`/t/${res.data.tripId}`);
     });
   }
 
@@ -88,8 +93,14 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
               id="origin"
               placeholder="Delhi"
               value={form.origin}
-              onChange={(v) => set("origin", v)}
-              onPick={(h) => set("origin", h.name)}
+              onChange={(v) => {
+                set("origin", v);
+                setPoints((p) => ({ ...p, origin: null }));
+              }}
+              onPick={(h) => {
+                set("origin", h.name);
+                setPoints((p) => ({ ...p, origin: { lat: h.lat, lng: h.lng } }));
+              }}
               aria-invalid={Boolean(errors.origin)}
             />
             {err("origin")}
@@ -104,8 +115,15 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
               id="destination"
               placeholder="Udaipur"
               value={form.destination}
-              onChange={(v) => set("destination", v)}
-              onPick={(h) => set("destination", h.name)}
+              near={points.origin}
+              onChange={(v) => {
+                set("destination", v);
+                setPoints((p) => ({ ...p, destination: null }));
+              }}
+              onPick={(h) => {
+                set("destination", h.name);
+                setPoints((p) => ({ ...p, destination: { lat: h.lat, lng: h.lng } }));
+              }}
               aria-invalid={Boolean(errors.destination)}
             />
             {err("destination")}

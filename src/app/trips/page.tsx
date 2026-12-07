@@ -31,7 +31,7 @@ export default async function TripsPage() {
           </Button>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section className="lg:col-span-8" aria-label="Trips">
             {trips.length === 0 ? (
               <EmptyState
@@ -51,7 +51,7 @@ export default async function TripsPage() {
                 Create a trip and invite your group with a link — or open the pre-filled Rajasthan demo to look around.
               </EmptyState>
             ) : (
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {trips.map((t) => (
                   <li key={t.id}>
                     <Link

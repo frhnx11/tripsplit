@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   House,
+  LogOut,
   Map as MapIcon,
   MoreHorizontal,
   PieChart,
@@ -26,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatDateRange } from "@/lib/format";
+import { signOutAction } from "@/server/actions/auth";
 import { cn } from "cn";
 import { ExpenseSheet } from "./expense-sheet";
 import { useTrip } from "./trip-provider";
@@ -90,7 +92,7 @@ export function TripShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r-2 border-ink bg-cream px-5 py-6 lg:flex">
+      <aside className="scrollbar-none sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r-2 border-ink bg-cream px-5 py-6 lg:flex [@media(max-height:760px)]:gap-4 [@media(max-height:760px)]:py-4">
         <Link href="/trips" className="rounded-xl">
           <Logo />
         </Link>
@@ -111,7 +113,7 @@ export function TripShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               aria-current={isActive(item) ? "page" : undefined}
               className={cn(
-                "flex h-11 items-center gap-3 rounded-2xl px-3.5 font-semibold transition-colors",
+                "flex h-11 shrink-0 items-center [@media(max-height:760px)]:h-10 gap-3 rounded-2xl px-3.5 font-semibold transition-colors",
                 isActive(item) ? "bg-ink font-bold text-cream" : "hover:bg-muted",
               )}
             >
@@ -132,10 +134,15 @@ export function TripShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper p-2.5">
             <MemberAvatar name={me.displayName} color={me.color} image={me.image} size="sm" />
-            <div className="min-w-0 text-sm">
+            <div className="min-w-0 flex-1 text-sm">
               <div className="truncate font-bold">{me.displayName}</div>
               <div className="text-xs font-medium text-muted-foreground capitalize">{me.role}</div>
             </div>
+            <form action={signOutAction}>
+              <Button type="submit" variant="ghost" size="icon-sm" aria-label="Sign out" title="Sign out">
+                <LogOut />
+              </Button>
+            </form>
           </div>
         </div>
       </aside>
@@ -178,6 +185,9 @@ export function TripShell({ children }: { children: React.ReactNode }) {
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem render={<Link href="/trips" />}>All trips</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void signOutAction()}>
+                <LogOut className="size-4" /> Sign out
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>

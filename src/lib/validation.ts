@@ -18,6 +18,8 @@ const optionalInstant = z
   .nullable()
   .optional();
 
+const point = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+
 export const tripCreateSchema = z
   .object({
     name: z.string().trim().min(1, "Give your trip a name").max(60),
@@ -27,6 +29,9 @@ export const tripCreateSchema = z
     endDate: dateStr,
     currency: z.string().length(3),
     yourName: z.string().trim().max(40).optional(),
+    /** Coordinates from a picked suggestion; otherwise the server looks the name up. */
+    originPoint: point.nullable().optional(),
+    destinationPoint: point.nullable().optional(),
   })
   .refine((v) => v.endDate >= v.startDate, {
     message: "End date can't be before the start",

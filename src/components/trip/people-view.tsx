@@ -364,7 +364,7 @@ export function PeopleView() {
           )
         }
       />
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-7">
           <section className="rounded-3xl border-2 border-ink bg-paper px-4 shadow-pop-sm">
             <ul className="divide-y-2 divide-hairline">

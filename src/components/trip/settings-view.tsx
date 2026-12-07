@@ -101,7 +101,7 @@ export function SettingsView() {
           <Field id="trip-name" label="Trip name">
             <Input id="trip-name" value={form.name} maxLength={60} onChange={(e) => set("name", e.target.value)} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="trip-start" label="Start date">
               <Input id="trip-start" type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
             </Field>
@@ -109,7 +109,7 @@ export function SettingsView() {
               <Input id="trip-end" type="date" min={form.startDate} value={form.endDate} onChange={(e) => set("endDate", e.target.value)} />
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="trip-currency" label="Base currency" hint={hasExpenses ? "Locked once expenses exist." : undefined}>
               <select
                 id="trip-currency"

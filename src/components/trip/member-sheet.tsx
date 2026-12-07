@@ -126,7 +126,7 @@ export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; on
           <Label htmlFor="member-name" className="font-bold">Name</Label>
           <Input id="member-name" value={name} maxLength={40} autoFocus={target?.kind === "add"} onChange={(e) => setName(e.target.value)} placeholder="Neha" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="member-from" className="font-bold">Shares costs from</Label>
             <DaySelect id="member-from" value={from} onChange={(v) => v && setFrom(v)} disabled={!canEditDates} />

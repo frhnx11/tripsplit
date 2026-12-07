@@ -19,6 +19,7 @@ export function PlaceInput({
   placeholder,
   autoFocus,
   className,
+  near,
   "aria-invalid": ariaInvalid,
 }: {
   id: string;
@@ -28,9 +29,15 @@ export function PlaceInput({
   placeholder?: string;
   autoFocus?: boolean;
   className?: string;
+  /** Bias suggestions toward this point (e.g. the trip's other stops). */
+  near?: { lat: number; lng: number } | null;
   "aria-invalid"?: boolean;
 }) {
   const [hits, setHits] = React.useState<PlaceHit[]>([]);
+  const nearRef = React.useRef(near);
+  React.useEffect(() => {
+    nearRef.current = near;
+  }, [near]);
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(-1);
   const [typed, setTyped] = React.useState(false);
@@ -44,7 +51,7 @@ export function PlaceInput({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await searchPlaces(value, { signal: controller.signal });
+        const res = await searchPlaces(value, { signal: controller.signal, near: nearRef.current });
         setHits(res);
         setActive(-1);
         setOpen(res.length > 0);

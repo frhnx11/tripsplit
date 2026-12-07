@@ -142,7 +142,7 @@ export async function createDemoTrip(user: SessionUser) {
       { tripId: trip.id, actorId: user.id, actorName: "Aman", kind: "stop.mode", summary: "Aman set Delhi → Jaipur to Train", createdAt: at(d(1), "07:20") },
       { tripId: trip.id, actorId: user.id, actorName: "Aman", kind: "stop.mode", summary: "Aman set Jaipur → Pushkar to Cab", createdAt: at(d(1), "07:21") },
       { tripId: trip.id, actorId: user.id, actorName: "Aman", kind: "stop.mode", summary: "Aman set Pushkar → Udaipur to Bus", createdAt: at(d(1), "07:22") },
-      { tripId: trip.id, actorName: "Riya", kind: "stop.add", summary: "Riya added Ajmer before Pushkar", createdAt: at(d(3), "08:40") },
+      { tripId: trip.id, actorName: "Riya", kind: "stop.add", summary: "Riya added Ajmer between Jaipur and Pushkar", createdAt: at(d(3), "08:40") },
       { tripId: trip.id, actorName: "Neha", kind: "member.join", summary: "Neha joined the trip (shares costs from Day 4)", createdAt: at(d(4), "10:20") },
     ];
 

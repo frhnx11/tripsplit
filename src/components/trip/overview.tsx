@@ -217,6 +217,84 @@ function Activity({ items }: { items: ActivityItem[] }) {
   );
 }
 
+/** First-run checklist: disappears once the trip has a route, people and an expense. */
+function GettingStarted() {
+  const { view, trip, isClosed, openExpense } = useTrip();
+  const steps = [
+    {
+      done: view.stops.length > 2,
+      title: "Add the stops in between",
+      body: "Pick how you travel each leg — you can reorder any time.",
+      href: `/t/${trip.id}/route`,
+      cta: "Plan route",
+    },
+    {
+      done: view.members.length > 1,
+      title: "Invite your group",
+      body: "Share the link or code. People can join mid-trip too.",
+      href: `/t/${trip.id}/people`,
+      cta: "Invite",
+    },
+    {
+      done: view.expenses.length > 0,
+      title: "Add the first expense",
+      body: "Hotels and tickets booked in advance count too.",
+      onClick: () => openExpense(),
+      cta: "Add expense",
+    },
+  ];
+  if (isClosed || steps.every((s) => s.done)) return null;
+  const doneCount = steps.filter((s) => s.done).length;
+  return (
+    <section
+      aria-labelledby="getting-started"
+      className="rounded-3xl border-2 border-ink bg-pop-yellow p-4 shadow-pop-sm sm:p-5"
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="getting-started" className="flex items-center gap-2 text-lg font-extrabold">
+          <Sparkles className="size-5" /> Get the trip ready
+        </h2>
+        <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 text-xs font-extrabold">
+          {doneCount} of {steps.length}
+        </span>
+      </div>
+      <ol className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+        {steps.map((s, i) => (
+          <li
+            key={s.title}
+            className={cn(
+              "flex flex-col gap-2 rounded-2xl border-2 border-ink bg-paper p-3",
+              s.done && "opacity-60",
+            )}
+          >
+            <span className="flex items-center gap-2 font-extrabold">
+              {s.done ? (
+                <CheckCircle2 className="size-5 shrink-0 text-[#0b6b47]" aria-label="Done" />
+              ) : (
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-ink text-[11px]">
+                  {i + 1}
+                </span>
+              )}
+              <span className={cn(s.done && "line-through")}>{s.title}</span>
+            </span>
+            <span className="text-xs font-semibold text-muted-foreground">{s.body}</span>
+            {!s.done &&
+              (s.href ? (
+                <Button size="sm" variant="outline" className="mt-auto self-start" render={<Link href={s.href} />}>
+                  {s.cta} <ArrowRight />
+                </Button>
+              ) : (
+                <Button size="sm" className="mt-auto self-start" onClick={s.onClick}>
+                  <Plus /> {s.cta}
+                </Button>
+              ))}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function Overview({ activity }: { activity: ActivityItem[] }) {
   const { view, trip, openExpense, isClosed } = useTrip();
   const recent = view.expenses.slice(0, 5);
@@ -235,7 +313,8 @@ export function Overview({ activity }: { activity: ActivityItem[] }) {
           <Link href={`/t/${trip.id}/summary`} className="text-sm font-extrabold underline">Report</Link>
         </div>
       )}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <GettingStarted />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-7">
           <HeroBalance />
           <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">

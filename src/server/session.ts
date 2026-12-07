@@ -77,5 +77,6 @@ export async function assertMember(
   if (!opts.allowClosed && trip.status === "closed") {
     throw new ActionError("This trip is closed. An admin can reopen it to make changes.", "closed");
   }
-  return { user, trip, member };
+  // Inside a trip, people are known by their name on that trip (activity feed, toasts).
+  return { user: { ...user, name: member.displayName }, trip, member };
 }

@@ -29,8 +29,8 @@ export async function createTrip(input: TripCreateInput) {
     const v = tripCreateSchema.parse(input);
     const [joinCode, originAt, destinationAt] = await Promise.all([
       uniqueJoinCode(),
-      geocode(v.origin),
-      geocode(v.destination),
+      v.originPoint ?? geocode(v.origin),
+      v.destinationPoint ?? geocode(v.destination),
     ]);
 
     const tripId = await db.transaction(async (tx) => {

@@ -343,9 +343,9 @@ export function RoutePlanner() {
           )
         }
       />
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} modifiers={[restrictToVerticalAxis]}>
+          <DndContext id="route-stops" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} modifiers={[restrictToVerticalAxis]}>
             <SortableContext items={order} strategy={verticalListSortingStrategy}>
               <ol className={cn("flex flex-col", pendingMove && "opacity-80")} aria-label="Stops in order">
                 {!disabled && (
