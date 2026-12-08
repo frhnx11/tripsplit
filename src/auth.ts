@@ -1,10 +1,11 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import NextAuth, { type DefaultSession } from "next-auth";
+import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { db } from "@/db";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
+import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 declare module "next-auth" {
   interface Session {
@@ -16,6 +17,13 @@ declare module "next-auth" {
 }
 
 const guestInput = z.object({ name: z.string().trim().min(1).max(40) });
+
+/** Each guest sign-in creates a user row, so cap how many one network can make. */
+const guestSignIns = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
+
+export class GuestRateLimited extends CredentialsSignin {
+  code = "rate_limited";
+}
 
 export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
@@ -36,9 +44,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       id: "guest",
       name: "Guest",
       credentials: { name: { label: "Your name", type: "text" } },
-      async authorize(raw) {
+      async authorize(raw, request) {
         const parsed = guestInput.safeParse(raw);
         if (!parsed.success) return null;
+        if (!guestSignIns.hit(clientIp(request.headers)).ok) throw new GuestRateLimited();
         const [user] = await db
           .insert(users)
           .values({ name: parsed.data.name, isGuest: true })

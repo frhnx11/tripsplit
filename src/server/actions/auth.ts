@@ -2,7 +2,7 @@
 
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
-import { signIn, signOut } from "@/auth";
+import { GuestRateLimited, signIn, signOut } from "@/auth";
 
 /** Only allow redirects back into this app. */
 function safeRedirect(value: FormDataEntryValue | null) {
@@ -22,6 +22,9 @@ export async function signInAsGuest(_prev: { error: string | null }, formData: F
   try {
     await signIn("guest", { name, redirectTo });
   } catch (error) {
+    if (error instanceof GuestRateLimited) {
+      return { error: "Too many sign-ins from your network. Please try again in a few minutes." };
+    }
     if (error instanceof AuthError) return { error: "Couldn't sign you in. Please try again." };
     throw error; // redirect
   }

@@ -3,12 +3,14 @@
 import { and, count, eq, gte, isNull, lt, max, min, or, sql } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/db";
 import { expenses, members, stops, trips } from "@/db/schema";
 import { formatDay } from "@/lib/format";
 import { newJoinCode, normaliseJoinCode } from "@/lib/ids";
 import { dateInZone } from "@/lib/money";
+import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { tripCreateSchema, tripUpdateSchema, type TripCreateInput } from "@/lib/validation";
 import { geocode } from "@/server/geocode";
 import { ActionError, assertMember, getSessionUser } from "@/server/session";
@@ -82,8 +84,18 @@ export async function createTrip(input: TripCreateInput) {
 }
 
 /** Look up a trip by join code (for the join page preview). */
+/** Join codes are short, so limit how fast one network can try them (preview and join share it). */
+const joinCodeTries = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+
+async function limitJoinCodeTries() {
+  if (!joinCodeTries.hit(clientIp(await headers())).ok) {
+    throw new ActionError("Too many tries. Please wait a few minutes and try again.", "invalid");
+  }
+}
+
 export async function previewJoinCode(code: string) {
   return run(async () => {
+    await limitJoinCodeTries();
     const normalised = normaliseJoinCode(code);
     if (normalised.length < 4) throw new ActionError("That code looks too short");
     const [trip] = await db
@@ -111,6 +123,7 @@ export async function joinTrip(input: z.input<typeof joinSchema>) {
   return run(async () => {
     const user = await getSessionUser();
     if (!user) throw new ActionError("Please sign in first", "unauthorized");
+    await limitJoinCodeTries();
     const v = joinSchema.parse(input);
     const code = normaliseJoinCode(v.code);
     const [trip] = await db.select().from(trips).where(eq(trips.joinCode, code)).limit(1);
