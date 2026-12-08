@@ -12,7 +12,7 @@ It is built for the trips that break simple bill-splitters:
 > Built for **GDG IIT Patna × Hack2Skill — TripSplit** (vertical: group travel planning and expense splitting).
 > Requirement-by-requirement checklist with how each was verified: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
-**Live:** <https://tripsplit-app.azurewebsites.net> · **Code:** <https://github.com/frhnx11/tripsplit> (Azure App Service + Neon Postgres). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
+**Live app:** <https://tripsplit-app.azurewebsites.net> · **Code:** <https://github.com/frhnx11/tripsplit> (Azure App Service + Neon Postgres). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
 
 - Delhi → Jaipur → Ajmer → Pushkar → Udaipur
 - Aman, Riya and Karan, plus Neha, who joins on Day 4
