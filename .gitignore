@@ -44,3 +44,6 @@ client_secret*.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Azure deploy packages (scripts/azure/deploy.sh)
+/dist/
