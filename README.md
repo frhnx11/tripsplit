@@ -11,7 +11,7 @@ It is built for the trips that break simple bill-splitters:
 > Built for **GDG IIT Patna × Hack2Skill — TripSplit**. Problem statement: [`docs/TripSplit-problem-statement.pdf`](docs/TripSplit-problem-statement.pdf).
 > Requirement-by-requirement checklist with how each was verified: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
-**Try it:** open `/demo`. One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
+**Live:** <https://tripsplit-app.azurewebsites.net> (Azure App Service + Azure Database for PostgreSQL). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
 - Delhi → Jaipur → Ajmer → Pushkar → Udaipur
 - Aman, Riya and Karan, plus Neha, who joins on Day 4
 - 12 expenses, a budget, and UPI IDs
@@ -250,6 +250,24 @@ All external services are optional, and only Claude needs a key. The core app (t
 | Anthropic (Claude) | AI stop ideas | The Ideas sheet explains what went wrong (not set up, key rejected, timed out, unreachable, daily limit) and shows previously saved ideas when there are any. Nothing else is affected. |
 | Google OAuth | Sign-in | Guest sign-in still works. |
 
+## Deployment (Azure)
+
+The live site runs on **Azure App Service** (Linux, Node 24, B1) with **Azure Database for PostgreSQL Flexible Server** (PostgreSQL 18, Burstable B1ms), both in India South Central. Everything is created by one re-runnable script, and every deploy is one command.
+
+```bash
+az login
+bash infra/azure/provision.sh   # resource group, database, firewall, plan, web app, app settings
+bash scripts/azure/deploy.sh    # build the committed HEAD on Linux, upload, wait for /api/health
+```
+
+- **Secrets** reach Azure only as App Service settings. `provision.sh` reads the database password and `AUTH_SECRET` from a file outside the repo, and the optional Google and Anthropic keys from `.env.local`. It never prints them. The package refuses to build if any `.env` file would be included.
+- **Database access:** the firewall admits only the web app's own outbound addresses, not "all Azure services". Connections use TLS.
+- **Build:** [`scripts/azure/package.sh`](scripts/azure/package.sh) builds on Linux (WSL on Windows), so native modules match App Service. It zips Next's standalone server, its static files, and a small migration runner.
+- **Start:** [`scripts/azure/startup.sh`](scripts/azure/startup.sh) applies any new migrations from [`drizzle/`](drizzle/) first and starts the server only if they succeed, so new code never runs on an old schema.
+- **Health:** App Service probes [`/api/health`](src/app/api/health/route.ts), which checks the database and reports the deployed commit. `deploy.sh` waits until the site reports the new release.
+- **One instance:** live presence ("who's viewing") is kept in memory, so the plan runs a single instance. Change events between users go through Postgres LISTEN/NOTIFY.
+- **Google sign-in** needs the site added to the OAuth client: authorised JavaScript origin `https://tripsplit-app.azurewebsites.net`, redirect URI `https://tripsplit-app.azurewebsites.net/api/auth/callback/google`.
+
 ## Project structure
 
 ```
@@ -260,6 +278,8 @@ src/
   server/              server actions, auth/session guards, realtime, geocoding, AI stop ideas, demo seed
   db/                  Drizzle schema and client
 drizzle/               SQL migrations
+infra/azure/           provision.sh: every Azure resource, re-runnable
+scripts/azure/         package, deploy and startup scripts, migration runner
 docs/                  problem statement, requirements checklist, design system, progress log, screenshots, demo video
 ```
 

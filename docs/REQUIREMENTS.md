@@ -4,7 +4,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 
 **Status key**
 - ☑ built and verified
-- — excluded by the owner, to be done together later: Azure deployment (the AI features were built together on 8 Dec). Anything that needs a live URL (4.7.1, the deployed part of 3.5 and 8.1, the live recheck in 10.4) is part of the Azure deployment.
+- — not done: linking the GitHub repository (the owner publishes it). Everything else, including the Azure deployment (8 Dec), is built and verified.
 
 **Columns:** "Where" points at the code. "Verified" says how it was checked.
 
@@ -22,7 +22,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 | 3.2 | Model realistic trips: multi-stop routes with different travel modes | ☑ | `stops`, route page | §9 route Delhi→Jaipur→Ajmer→Pushkar→Udaipur with train/cab/cab/bus |
 | 3.3 | Realistic splitting incl. late joiners and partial participation | ☑ | `src/lib/money/split.ts` | Unit tests + §9 in browser (Neha not charged for Day 1–2) |
 | 3.4 | Clear, fair end-of-trip analysis with minimal settlement payments | ☑ | `analysis.ts`, `settle.ts`, `/summary` | Closed the §9 trip: report + 3-payment plan |
-| 3.5 | Good-looking responsive frontend + live public deployment | ☑ / — | Sticker Pop UI, `docs/DESIGN.md` | UI checked at 1280/1440 px and 390 px; deployment excluded (build is `output: standalone`, ready) |
+| 3.5 | Good-looking responsive frontend + live public deployment | ☑ | Sticker Pop UI, `docs/DESIGN.md`; live at https://tripsplit-app.azurewebsites.net | UI checked at 1280/1440 px and 390 px; live site clicked through (demo, route, AI ideas, expenses, balances, people) |
 | 3.6 | Go beyond the minimum: extra useful features | ☑ | see §6 | Each extra exercised in the browser |
 
 ## §4.1 Trip and group management
@@ -79,7 +79,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §4.7 Deployment
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.7.1 | Live on a public URL with GitHub code linked | — | Part of the Azure deployment the owner excluded (production build passes; `output: standalone`) | `npm run build` + `next start` run and clicked through locally |
+| 4.7.1 | Live on a public URL with GitHub code linked | ☑ / — | https://tripsplit-app.azurewebsites.net (Azure App Service + Azure Database for PostgreSQL, `infra/azure/provision.sh`, `scripts/azure/deploy.sh`). GitHub link: — (the owner publishes the repository) | `/api/health` reports the deployed commit; demo, sign-in, realtime and AI ideas work on the live URL |
 
 ## §5 Edge cases
 | # | Scenario → expected | Status | Where | Verified |
@@ -125,7 +125,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §8 Deliverables
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☑ / — | `/demo` ☑; the deployed URL is part of the excluded Azure deployment | Demo opens in one click with no account (also shown in the demo video) |
+| 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☑ | https://tripsplit-app.azurewebsites.net/demo | Opened a fresh demo copy on the live site in one click with no account; all five demo stops' AI ideas are cached there and open in 0.5 s |
 | 8.2 | README: overview, features, tech stack, setup, env vars, late-joiner + settlement logic, extras list, screenshots | ☑ | `README.md`, `docs/screenshots/` | Every section present; screenshots captured from the production build |
 | 8.2b | `.env.example` | ☑ | `.env.example` | Lists every variable the app reads, with no values |
 | 8.3 | (Optional) 2-min demo video | ☑ | `docs/demo/tripsplit-demo.webm` (1 min 30 s, captioned, no audio), `scripts/demo-video.mjs` | Recorded from the production build: landing → one-click demo → route → add an expense → balances + Neha's "why" → day-by-day replay → people → close trip → final report. Sampled frames checked by eye; the expense it adds was confirmed saved in the database |
@@ -151,4 +151,4 @@ Walked through end to end in the browser. Aman was in one session, and Riya, Kar
 | 10.1 | Open-source libraries and boilerplate declared | ☑ | README "Open-source libraries and boilerplate" | Checked against `package.json`; unused packages removed |
 | 10.2 | No exposed keys or secrets in the repo | ☑ | `.gitignore`; secrets only in `.env.local` | `git grep` for the DB password, OAuth secret and client IDs is clean |
 | 10.3 | Extra features work and are listed in the README | ☑ | README "Extra features" | Each one exercised (§6 table above) |
-| 10.4 | Section 5 scenarios pass on the live site | ☑ / — | | All pass locally (§5 table). The live-site recheck needs the deployment, so it belongs to the excluded Azure step |
+| 10.4 | Section 5 scenarios pass on the live site | ☑ | live site, two separate browsers (Aman, and a second guest who claimed Riya's spot) | 5.1 Neha "Not charged — joined Day 4" for Days 1–3; 5.2 Karan marked left after Day 5 → Day 6 boat ride "Not charged — left after Day 5", his ₹400 re-split 133.34/133.33/133.33; 5.3/5.4 3-way camel safari paid by Neha → +₹1,466.67; 5.5 balances sum to zero to the paisa; 5.6 new trip Aman→Bo→Cy→Aman ₹300 each → "All square!"; 5.7 same expense edited by both → second save refused, "Load latest" showed Riya's edit, nothing overwritten; 5.8 Kishangarh inserted between Ajmer and Pushkar → correct order on Riya's page without reload; 5.9 one leg changed to Bus → only that leg changed, live for Riya |
