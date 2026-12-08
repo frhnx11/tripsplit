@@ -32,9 +32,14 @@ export async function createTrip(input: TripCreateInput) {
     const user = await getSessionUser();
     if (!user) throw new ActionError("Please sign in first", "unauthorized");
     const v = tripCreateSchema.parse(input);
-    const [joinCode, originAt] = await Promise.all([uniqueJoinCode(), v.originPoint ?? geocode(v.origin)]);
+    const [joinCode, originAt] = await Promise.all([
+      uniqueJoinCode(),
+      v.originPoint ?? geocode(v.origin),
+    ]);
     // The destination is looked up near the origin ("Udaipur" from Delhi, not elsewhere).
-    const destinationAt = v.destinationPoint ?? (await geocode(v.destination, originAt ? { points: [originAt], maxKm: Infinity } : null));
+    const destinationAt =
+      v.destinationPoint ??
+      (await geocode(v.destination, originAt ? { points: [originAt], maxKm: Infinity } : null));
 
     const tripId = await db.transaction(async (tx) => {
       const [trip] = await tx

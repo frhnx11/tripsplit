@@ -13,7 +13,10 @@ export default async function NewTripPage() {
     <>
       <SiteHeader user={user} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 sm:px-6">
-        <Link href="/trips" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-muted-foreground hover:text-ink">
+        <Link
+          href="/trips"
+          className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-muted-foreground hover:text-ink"
+        >
           <ChevronLeft className="size-4" /> Your trips
         </Link>
         <h1 className="text-4xl font-extrabold tracking-tight">Plan a new trip</h1>

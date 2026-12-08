@@ -21,8 +21,8 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
           </span>
           <h1 className="text-3xl font-extrabold tracking-tight">Rajasthan Trip demo</h1>
           <p className="mt-2 font-semibold text-muted-foreground">
-            Delhi → Jaipur → Ajmer → Pushkar → Udaipur with Aman, Riya, Karan — and Neha, who joins on Day 4. You play
-            Aman, the trip admin. It&apos;s your own copy, so change anything.
+            Delhi → Jaipur → Ajmer → Pushkar → Udaipur with Aman, Riya, Karan — and Neha, who joins
+            on Day 4. You play Aman, the trip admin. It&apos;s your own copy, so change anything.
           </p>
           <div className="mt-6">
             {user ? (

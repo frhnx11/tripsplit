@@ -63,7 +63,10 @@ export function ExpensesList() {
         actions={
           <>
             {view.expenses.length > 0 && (
-              <Button variant="outline" render={<a href={`/api/trips/${trip.id}/export?format=csv`} download />}>
+              <Button
+                variant="outline"
+                render={<a href={`/api/trips/${trip.id}/export?format=csv`} download />}
+              >
                 <Download /> CSV
               </Button>
             )}
@@ -88,9 +91,19 @@ export function ExpensesList() {
               className="pl-10"
             />
           </div>
-          <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filters">
+          <div
+            className="-mx-4 scrollbar-none flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+            role="group"
+            aria-label="Filters"
+          >
             {(["all", "mine", "paid"] as Who[]).map((w) => (
-              <button key={w} type="button" aria-pressed={who === w} onClick={() => setWho(w)} className={chip(who === w)}>
+              <button
+                key={w}
+                type="button"
+                aria-pressed={who === w}
+                onClick={() => setWho(w)}
+                className={chip(who === w)}
+              >
                 {w === "all" ? "Everyone" : w === "mine" ? "My share" : "I paid"}
               </button>
             ))}
@@ -106,7 +119,12 @@ export function ExpensesList() {
                 <CategoryIcon category={c} className="size-4" /> {CATEGORY_LABEL[c]}
               </button>
             ))}
-            <button type="button" aria-pressed={planned} onClick={() => setPlanned(!planned)} className={chip(planned)}>
+            <button
+              type="button"
+              aria-pressed={planned}
+              onClick={() => setPlanned(!planned)}
+              className={chip(planned)}
+            >
               Booked in advance
             </button>
           </div>
@@ -114,7 +132,9 @@ export function ExpensesList() {
             <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-pop-yellow px-3.5 py-2 text-sm font-bold">
               <span>
                 {pluralise(filtered.length, "match", "matches")} · {money(filteredTotal)}
-                {myShareTotal > 0 && <span className="font-semibold"> · your share {money(myShareTotal)}</span>}
+                {myShareTotal > 0 && (
+                  <span className="font-semibold"> · your share {money(myShareTotal)}</span>
+                )}
               </span>
               <button
                 type="button"
@@ -145,8 +165,9 @@ export function ExpensesList() {
             )
           }
         >
-          Log costs as they happen, or add bookings (hotel, tickets, rentals) up front with the people who should pay.
-          Late joiners are automatically left out of costs from before they joined.
+          Log costs as they happen, or add bookings (hotel, tickets, rentals) up front with the
+          people who should pay. Late joiners are automatically left out of costs from before they
+          joined.
         </EmptyState>
       ) : filtered.length === 0 ? (
         <EmptyState icon={<Search />} title="Nothing matches">
@@ -160,7 +181,7 @@ export function ExpensesList() {
                 <h2 id={`day-${date}`} className="text-sm font-extrabold">
                   {dayFull(date)}
                 </h2>
-                <span className="money text-sm font-bold text-muted-foreground">
+                <span className="text-sm font-bold money text-muted-foreground">
                   {money(list.reduce((s, e) => s + e.amountMinor, 0))}
                 </span>
               </div>

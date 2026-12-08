@@ -9,8 +9,7 @@ import { publishTripChange } from "@/server/realtime";
 import { ActionError, type SessionUser } from "@/server/session";
 
 export type ActionResult<T = null> =
-  | { ok: true; data: T }
-  | { ok: false; error: string; code?: string; field?: string };
+  { ok: true; data: T } | { ok: false; error: string; code?: string; field?: string };
 
 /** Run an action body and turn known failures into friendly results. */
 export async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {

@@ -36,8 +36,8 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
             title="This invite doesn't work"
             action={<Button render={<Link href={user ? "/trips" : "/"} />}>Go home</Button>}
           >
-            The code “{code}” doesn&apos;t match any trip. It may have been reset by the trip admin — ask them for a
-            fresh link.
+            The code “{code}” doesn&apos;t match any trip. It may have been reset by the trip admin
+            — ask them for a fresh link.
           </EmptyState>
         </main>
       </>
@@ -55,11 +55,20 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
 
   const [memberRows, stopRows] = await Promise.all([
     db
-      .select({ id: members.id, name: members.displayName, userId: members.userId, activeFrom: members.activeFrom })
+      .select({
+        id: members.id,
+        name: members.displayName,
+        userId: members.userId,
+        activeFrom: members.activeFrom,
+      })
       .from(members)
       .where(eq(members.tripId, trip.id))
       .orderBy(asc(members.joinedAt)),
-    db.select({ name: stops.name }).from(stops).where(eq(stops.tripId, trip.id)).orderBy(asc(stops.position)),
+    db
+      .select({ name: stops.name })
+      .from(stops)
+      .where(eq(stops.tripId, trip.id))
+      .orderBy(asc(stops.position)),
   ]);
   const placeholders = memberRows.filter((m) => !m.userId);
   const today = dateInZone(new Date(), trip.timezone);
@@ -74,11 +83,19 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
             <p className="text-sm font-bold">You&apos;re invited to</p>
             <h1 className="text-3xl leading-tight font-extrabold tracking-tight">{trip.name}</h1>
             <ul className="mt-3 flex flex-col gap-1 text-sm font-semibold">
-              <li className="flex items-center gap-2"><MapPin className="size-4" /> {route.join(" → ")}</li>
-              <li className="flex items-center gap-2"><CalendarDays className="size-4" /> {formatDateRange(trip.startDate, trip.endDate)}</li>
               <li className="flex items-center gap-2">
-                <Users className="size-4" /> {memberRows.filter((m) => m.userId).map((m) => m.name).join(", ")} ·{" "}
-                {pluralise(memberRows.length, "person", "people")}
+                <MapPin className="size-4" /> {route.join(" → ")}
+              </li>
+              <li className="flex items-center gap-2">
+                <CalendarDays className="size-4" /> {formatDateRange(trip.startDate, trip.endDate)}
+              </li>
+              <li className="flex items-center gap-2">
+                <Users className="size-4" />{" "}
+                {memberRows
+                  .filter((m) => m.userId)
+                  .map((m) => m.name)
+                  .join(", ")}{" "}
+                · {pluralise(memberRows.length, "person", "people")}
               </li>
             </ul>
           </div>
@@ -101,7 +118,12 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
                 code={code}
                 defaultName={user.name}
                 placeholders={placeholders.map((p) => ({ id: p.id, name: p.name }))}
-                trip={{ startDate: trip.startDate, endDate: trip.endDate, today, status: trip.status }}
+                trip={{
+                  startDate: trip.startDate,
+                  endDate: trip.endDate,
+                  today,
+                  status: trip.status,
+                }}
               />
             )}
           </div>

@@ -27,7 +27,9 @@ const out = [
   ["src/app/apple-icon.png", 180, 12, "#fff6e9"],
 ];
 for (const [file, size, padding, background] of out) {
-  await sharp(Buffer.from(svg({ size, padding, background }))).png().toFile(file);
+  await sharp(Buffer.from(svg({ size, padding, background })))
+    .png()
+    .toFile(file);
 }
 writeFileSync("src/app/icon.svg", svg({ size: 64, padding: 4, background: null }));
 console.log("icons written");

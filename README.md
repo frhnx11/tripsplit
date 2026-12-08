@@ -3,6 +3,7 @@
 TripSplit is a shared planner for multi-stop group trips. One person creates the trip, everyone else joins with a link or a 6-letter code. They can join before the trip or halfway through it. Together the group plans the route stop by stop, with a different way of travelling for each leg, and logs costs as they happen. TripSplit keeps a live balance for everyone. When the trip is closed it produces a report and the smallest set of payments that settles everyone exactly.
 
 It is built for the trips that break simple bill-splitters:
+
 - someone joins on Day 4, or leaves on Day 5
 - a hotel is booked weeks before anyone leaves
 - a dinner is shared by only three of the four people
@@ -12,16 +13,17 @@ It is built for the trips that break simple bill-splitters:
 > Requirement-by-requirement checklist with how each was verified: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
 **Live:** <https://tripsplit-app.azurewebsites.net> · **Code:** <https://github.com/frhnx11/tripsplit> (Azure App Service + Neon Postgres). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
+
 - Delhi → Jaipur → Ajmer → Pushkar → Udaipur
 - Aman, Riya and Karan, plus Neha, who joins on Day 4
 - 12 expenses, a budget, and UPI IDs
 
-| Overview | Route + map | Balances |
-|---|---|---|
+| Overview                                           | Route + map                                  | Balances                                           |
+| -------------------------------------------------- | -------------------------------------------- | -------------------------------------------------- |
 | ![Overview](docs/screenshots/overview-desktop.png) | ![Route](docs/screenshots/route-desktop.png) | ![Balances](docs/screenshots/balances-desktop.png) |
 
-| Phone: overview | Phone: add expense | Phone: insights | Phone: route |
-|---|---|---|---|
+| Phone: overview                          | Phone: add expense                          | Phone: insights                          | Phone: route                          |
+| ---------------------------------------- | ------------------------------------------- | ---------------------------------------- | ------------------------------------- |
 | ![](docs/screenshots/overview-phone.png) | ![](docs/screenshots/add-expense-phone.png) | ![](docs/screenshots/insights-phone.png) | ![](docs/screenshots/route-phone.png) |
 
 More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expenses, insights, people, at desktop and phone sizes.
@@ -33,25 +35,30 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expen
 ## Submission summary
 
 ### Chosen vertical
+
 **Travel: group trip planning with fair cost splitting** (the TripSplit problem statement). The persona is a group of 3–10 friends on a multi-stop trip who plan together and pay for things as they go, where:
+
 - people join late or leave early, so they must not pay for days they weren't there
 - bookings are paid weeks ahead by one person
 - some costs are shared by only part of the group
 - everyone edits at once from their phones
 
 ### Approach and logic
-1. **Money is plain, tested code, never AI.** Amounts are integers in minor units. Each expense is split among the people *active on its date* (their join and leave days), with largest-remainder rounding so splits always add up exactly. Balances are `paid − share ± payments`, and the settle-up plan uses the provably fewest payments ([details](#how-the-money-logic-works)).
-2. **A trip assistant that reasons over the user's context.** [`src/lib/assistant.ts`](src/lib/assistant.ts) is a rules engine that looks at *who is viewing*, *today's date in the trip's time zone*, everyone's join and leave days, balances, the settle-up plan, the budget and the route. It returns a ranked list of next steps for that person, for example:
+
+1. **Money is plain, tested code, never AI.** Amounts are integers in minor units. Each expense is split among the people _active on its date_ (their join and leave days), with largest-remainder rounding so splits always add up exactly. Balances are `paid − share ± payments`, and the settle-up plan uses the provably fewest payments ([details](#how-the-money-logic-works)).
+2. **A trip assistant that reasons over the user's context.** [`src/lib/assistant.ts`](src/lib/assistant.ts) is a rules engine that looks at _who is viewing_, _today's date in the trip's time zone_, everyone's join and leave days, balances, the settle-up plan, the budget and the route. It returns a ranked list of next steps for that person, for example:
    - "Pay Riya ₹500 — Riya leaves after today"
    - "Neha should pay for the next shared bill" (the active person who owes the group most)
    - "95% of the budget is gone with 2 days left — keep to about ₹500 a day"
    - "The trip is over — close it"
 
    It is deterministic and unit-tested ([details](#trip-assistant)).
+
 3. **AI only where it helps and can't do harm.** Claude suggests places to visit and local food for each stop. Results are cached per place, rate-limited, validated against a schema, and never touch money ([details](#ai-stop-ideas)).
 4. **Built for many editors at once.** Version checks refuse stale saves, fractional indexing lets two people insert stops at the same time, and Server-Sent Events push every change to everyone's open pages.
 
 ### How it works
+
 1. **Create** a trip (dates, currency, time zone, optional budget) and **invite** the group with a link or a 6-letter code. People can claim a placeholder the admin added, and join mid-trip from a chosen day.
 2. **Plan the route** stop by stop, with a travel mode and times for each leg, on a map. Ask for AI ideas for any stop.
 3. **Add expenses** as they happen, or ahead of time for bookings: split equally, by exact amounts, percentages or shares, among everyone on the trip that day or a chosen few. Foreign currency is converted.
@@ -59,15 +66,17 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expen
 5. **Settle up** with the fewest payments (UPI links included), then **close** the trip to lock expenses and get the final report and charts.
 
 Under the hood:
+
 - Next.js 16 App Router: server components read the trip, and server actions write it.
 - Every action checks the caller's membership and role, and validates its input with zod.
 - PostgreSQL through Drizzle stores the data.
 - Writes publish an event that open pages receive over SSE.
 
 ### Assumptions
+
 - **One currency per trip.** Expenses in another currency are converted at a rate entered or fetched when they're added, and stored with the original amount.
 - **Days are calendar days in the trip's time zone.** A person shares an expense if its date falls inside their active window. Join and leave days are inclusive ("leaves after Day 5" means they still share Day 5).
-- **An expense belongs to one day.** Advance bookings are dated to the day they are *for* (a hotel to its check-in day), so they're split among the people on the trip that day, not on the day they were paid. Someone who joins later can be included explicitly.
+- **An expense belongs to one day.** Advance bookings are dated to the day they are _for_ (a hotel to its check-in day), so they're split among the people on the trip that day, not on the day they were paid. Someone who joins later can be included explicitly.
 - **The admin is trusted** to fix join and leave days and to include someone outside their window explicitly. Every change is recorded in the activity feed.
 - **Payments between friends happen outside the app** (UPI, cash). The app records them and adjusts balances; it doesn't move money.
 - **Small groups.** The fewest-payments search is exact for up to 18 people with non-zero balances, and falls back to greedy matching above that.
@@ -78,6 +87,7 @@ Under the hood:
 ## Features
 
 ### Trips and people (PDF §4.1)
+
 - **Create a trip:** name, origin, destination, dates and base currency.
 - **Invite people:** share a link, a code or a QR code. The native share sheet is used where the device has one.
 - **Join at any time:**
@@ -92,6 +102,7 @@ Under the hood:
 - **Everyone sees the same live data.** Changes appear for everyone instantly, with a toast saying who changed what. A "who's here now" indicator shows who else has the trip open.
 
 ### Route planning (PDF §4.2)
+
 - **Stops:** origin, destination and any number of stops in between. You can add, edit, delete and reorder them at any time:
   - by **drag and drop** (mouse, touch or keyboard)
   - with "move up/down" in each stop's menu
@@ -102,6 +113,7 @@ Under the hood:
 - **AI ideas per stop (§9 step 8):** places to visit and local food for every stop, suggested by Claude. See [AI stop ideas](#ai-stop-ideas) below.
 
 ### Expenses (PDF §4.3)
+
 - **Entry in a few taps:**
   - one big amount field
   - quick title chips ("Dinner", "Cab", "Hotel"…), category, day and payer
@@ -110,16 +122,18 @@ Under the hood:
 - **Late joiners and leavers:**
   - An expense on Day 2 never automatically includes someone who joins on Day 4.
   - Only an admin can deliberately include someone outside their days, and the sheet marks such a person clearly.
-- **Booked in advance:** fixed costs (hotels, tickets) are entered up front with who pays and who shares. They are dated to the day they are *for*, and the form explains that.
+- **Booked in advance:** fixed costs (hotels, tickets) are entered up front with who pays and who shares. They are dated to the day they are _for_, and the form explains that.
 - **Exact rounding:** splits always add up to the total, to the paisa. For example, ₹1,000 ÷ 3 is ₹333.34 + ₹333.33 + ₹333.33.
 - **Other:** undo delete, search, and filters (mine / I paid / category / booked in advance).
 
 ### Live balances (PDF §4.4)
+
 - Every person's running net balance (gets back / owes), with a bar for paid vs. share.
 - **"Balances as of":** a slider replays how the balances built up, day by day.
-- **"Why?" breakdown:** each balance lists every expense and payment behind it. It also says *why* someone wasn't charged, e.g. "Not charged — joined Day 4".
+- **"Why?" breakdown:** each balance lists every expense and payment behind it. It also says _why_ someone wasn't charged, e.g. "Not charged — joined Day 4".
 
 ### End-of-trip analysis (PDF §4.5)
+
 - An admin **closes the trip**: expenses and the route lock and the report becomes final. People can still record payments, and an admin can reopen the trip.
 - The report has:
   - total cost, average per person and per day, and the biggest expense
@@ -132,6 +146,7 @@ Under the hood:
 - Every chart also gives its exact numbers, either as a labelled value legend or a "Show numbers" table, so nothing relies on colour alone.
 
 ### Experience (PDF §4.6)
+
 - **Design:** a "Sticker Pop" design system (warm cream, ink outlines, chunky shadows, one typeface). It is documented in [`docs/DESIGN.md`](docs/DESIGN.md).
 - **Mobile first:**
   - On phones: a bottom tab bar with a central "+" for adding expenses, and full-screen sheets.
@@ -148,27 +163,27 @@ Under the hood:
 
 Every item below is built, working, and was checked in the browser.
 
-| Feature | What it does |
-|---|---|
-| **AI stop ideas** | ✨ **Ideas** on every stop: about 5 places to visit and 5 local foods from Claude, each with why it's worth it, a practical tip, a rough price level, an **Open in Maps** link to check it, and **Add to notes**, which puts it in the stop's notes for the whole group. See [AI stop ideas](#ai-stop-ideas). |
-| **Route map** | Leaflet + OpenStreetMap map of the stops with numbered pins and the route line. It updates live. Stops it can't place are listed with a "Find on map" button. |
-| **Travel-time estimates per leg** | Distance, plus a duration estimate for the chosen mode. You can type the real duration instead; the estimate is used when it's left blank. |
-| **UPI settle-up** | People can add their UPI ID. The settle-up screen offers a UPI deep link and a **QR code** for the exact amount, partial payments, and "mark paid" with a history. |
-| **"Why do I owe this?"** | A per-person breakdown of every expense and payment, including exclusions with reasons. |
-| **Presence timeline** | "Who's there when": a day-by-day chart of each person's days on the trip. |
-| **Activity feed** | Who added, edited, deleted, moved or settled what, and when. |
-| **Live presence + toasts** | Shows who else is viewing the trip right now, and announces their changes as they happen. |
-| **Budget** | An optional group budget, with a progress bar on the overview. |
-| **Multi-currency expenses** | Pay in USD, EUR, THB, JPY and more. The day's ECB rate is filled in (Frankfurter API) and can be edited. Conversion is exact integer maths, and the original amount is kept on the expense. If the rate service is down, you type the rate yourself. |
-| **CSV export** | Expenses with each person's share, plus balances and the settlement plan. Cells that could be read as spreadsheet formulas are neutralised. |
-| **Printable report / "Save PDF"** | A print stylesheet turns the trip report into a clean PDF: no navigation, real names, no buttons. |
-| **Installable PWA** | A web app manifest, maskable and Apple icons, a service worker and an offline page. Trip data is never cached, so balances are never stale. |
-| **Shares and percentage splits** | Beyond equal and exact splits. |
-| **Undo delete** | Deleting an expense can be undone for 10 seconds. |
-| **Getting-started checklist** | New trips show three steps: route, invite, first expense. Each step ticks itself off. |
-| **Conflict-safe editing** | If two people edit the same thing, the second save is refused with a clear "load their version" banner instead of silently overwriting. |
-| **One-click demo trip** | `/demo`, with your own fresh copy of the §9 scenario. |
-| **Guest sign-in** | Sign in with just a name, no account needed (60-day session). Google sign-in also works. |
+| Feature                           | What it does                                                                                                                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AI stop ideas**                 | ✨ **Ideas** on every stop: about 5 places to visit and 5 local foods from Claude, each with why it's worth it, a practical tip, a rough price level, an **Open in Maps** link to check it, and **Add to notes**, which puts it in the stop's notes for the whole group. See [AI stop ideas](#ai-stop-ideas). |
+| **Route map**                     | Leaflet + OpenStreetMap map of the stops with numbered pins and the route line. It updates live. Stops it can't place are listed with a "Find on map" button.                                                                                                                                                 |
+| **Travel-time estimates per leg** | Distance, plus a duration estimate for the chosen mode. You can type the real duration instead; the estimate is used when it's left blank.                                                                                                                                                                    |
+| **UPI settle-up**                 | People can add their UPI ID. The settle-up screen offers a UPI deep link and a **QR code** for the exact amount, partial payments, and "mark paid" with a history.                                                                                                                                            |
+| **"Why do I owe this?"**          | A per-person breakdown of every expense and payment, including exclusions with reasons.                                                                                                                                                                                                                       |
+| **Presence timeline**             | "Who's there when": a day-by-day chart of each person's days on the trip.                                                                                                                                                                                                                                     |
+| **Activity feed**                 | Who added, edited, deleted, moved or settled what, and when.                                                                                                                                                                                                                                                  |
+| **Live presence + toasts**        | Shows who else is viewing the trip right now, and announces their changes as they happen.                                                                                                                                                                                                                     |
+| **Budget**                        | An optional group budget, with a progress bar on the overview.                                                                                                                                                                                                                                                |
+| **Multi-currency expenses**       | Pay in USD, EUR, THB, JPY and more. The day's ECB rate is filled in (Frankfurter API) and can be edited. Conversion is exact integer maths, and the original amount is kept on the expense. If the rate service is down, you type the rate yourself.                                                          |
+| **CSV export**                    | Expenses with each person's share, plus balances and the settlement plan. Cells that could be read as spreadsheet formulas are neutralised.                                                                                                                                                                   |
+| **Printable report / "Save PDF"** | A print stylesheet turns the trip report into a clean PDF: no navigation, real names, no buttons.                                                                                                                                                                                                             |
+| **Installable PWA**               | A web app manifest, maskable and Apple icons, a service worker and an offline page. Trip data is never cached, so balances are never stale.                                                                                                                                                                   |
+| **Shares and percentage splits**  | Beyond equal and exact splits.                                                                                                                                                                                                                                                                                |
+| **Undo delete**                   | Deleting an expense can be undone for 10 seconds.                                                                                                                                                                                                                                                             |
+| **Getting-started checklist**     | New trips show three steps: route, invite, first expense. Each step ticks itself off.                                                                                                                                                                                                                         |
+| **Conflict-safe editing**         | If two people edit the same thing, the second save is refused with a clear "load their version" banner instead of silently overwriting.                                                                                                                                                                       |
+| **One-click demo trip**           | `/demo`, with your own fresh copy of the §9 scenario.                                                                                                                                                                                                                                                         |
+| **Guest sign-in**                 | Sign in with just a name, no account needed (60-day session). Google sign-in also works.                                                                                                                                                                                                                      |
 
 ---
 
@@ -176,18 +191,18 @@ Every item below is built, working, and was checked in the browser.
 
 The trip's main page has a **Trip assistant** card with up to four next steps for the person looking at it, most urgent first. It is a deterministic rules engine ([`src/lib/assistant.ts`](src/lib/assistant.ts), 19 tests in [`assistant.test.ts`](src/lib/assistant.test.ts)). It takes no AI calls and reads every amount from the ledger, so it always agrees with the Balances page.
 
-| Situation (context it reads) | What it says |
-|---|---|
-| You owe someone in the settle-up plan | "Pay Riya ₹500". Ranked first if that person's last day is today or tomorrow |
-| Someone owes you | "Karan owes you ₹200". A warning if Karan leaves after today or tomorrow |
-| (Admin) a leaver still owes or is owed money between other people | "Karan leaves after today and still owes ₹200" |
-| Shared bills keep coming | "Neha should pay for the next shared bill": the person *active today* who owes the group most, so the next payment evens things out without a transfer |
-| Budget set, trip under way | Daily allowance left, or "95% of the budget is gone with 2 days left" when spending runs 15 points ahead of the days elapsed; "₹5,000 over budget" |
-| Trip dates are over but it's still open | "The trip is over — close it" (admins get the button) |
-| Before the trip starts | "Starts in 3 days — add advance bookings" |
-| Route gaps | "How are you getting to Ajmer?" / "Udaipur has no arrival time" |
-| Only the organiser so far | "Invite your group" |
-| Trip closed | Payments still to settle, or "Everyone is square" |
+| Situation (context it reads)                                      | What it says                                                                                                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| You owe someone in the settle-up plan                             | "Pay Riya ₹500". Ranked first if that person's last day is today or tomorrow                                                                           |
+| Someone owes you                                                  | "Karan owes you ₹200". A warning if Karan leaves after today or tomorrow                                                                               |
+| (Admin) a leaver still owes or is owed money between other people | "Karan leaves after today and still owes ₹200"                                                                                                         |
+| Shared bills keep coming                                          | "Neha should pay for the next shared bill": the person _active today_ who owes the group most, so the next payment evens things out without a transfer |
+| Budget set, trip under way                                        | Daily allowance left, or "95% of the budget is gone with 2 days left" when spending runs 15 points ahead of the days elapsed; "₹5,000 over budget"     |
+| Trip dates are over but it's still open                           | "The trip is over — close it" (admins get the button)                                                                                                  |
+| Before the trip starts                                            | "Starts in 3 days — add advance bookings"                                                                                                              |
+| Route gaps                                                        | "How are you getting to Ajmer?" / "Udaipur has no arrival time"                                                                                        |
+| Only the organiser so far                                         | "Invite your group"                                                                                                                                    |
+| Trip closed                                                       | Payments still to settle, or "Everyone is square"                                                                                                      |
 
 ## AI stop ideas
 
@@ -196,6 +211,7 @@ PDF §9 step 8 asks the app to suggest places to visit and local food for each s
 **What it shows:** a one-line intro to the place, then two tabs, **Places to visit** and **Local food**. Each idea has the area (or, for food, where to try it), why it's worth it, a practical tip, and a rough price level (Free / Cheap / Mid-range / Pricey). **Open in Maps** searches Google Maps so people can check a suggestion is real. **Add to notes** appends a one-line bullet to the stop's notes; everyone on the trip sees it live, and it appears in the activity feed.
 
 **How it works** ([`src/server/ideas.ts`](src/server/ideas.ts), [`src/lib/ideas.ts`](src/lib/ideas.ts)):
+
 - **Model:** Claude Opus 5.5 through the official Anthropic SDK, at low effort, with **structured outputs**: the API returns JSON that matches a fixed schema, and the server validates and tidies it again (trims, removes duplicates, caps each tab at 6).
 - **Honest when unsure:** the model is told to suggest only real places it is confident about. For a stop it doesn't know (a private farm, a typo) it returns nothing, and the app says so instead of showing made-up places.
 - **What is sent to Anthropic:** only the stop's name, its coordinates, and the names of the trip's first and last stops (to tell same-named places apart). Never people's names, notes, amounts or expenses.
@@ -213,31 +229,36 @@ PDF §9 step 8 asks the app to suggest places to visit and local food for each s
 All money logic is ordinary deterministic code in [`src/lib/money`](src/lib/money), covered by unit tests. No AI is involved in any calculation.
 
 ### Amounts
+
 - Every amount is an **integer in minor units** (paise, cents, yen).
-- **Splitting** uses the *largest remainder* method. Each person gets the floor of their exact share. The leftover minor units go to the largest fractional parts, ties broken by join order. Splits therefore always add up exactly and give the same result every time.
+- **Splitting** uses the _largest remainder_ method. Each person gets the floor of their exact share. The leftover minor units go to the largest fractional parts, ties broken by join order. Splits therefore always add up exactly and give the same result every time.
 - **Foreign amounts** are converted with BigInt arithmetic, rounding half up, never floats. The server recomputes the converted amount itself rather than trusting the browser.
 
 ### Late joiners and early leavers
+
 - Each person has an **active window**: `activeFrom` is the first day they share costs and `activeUntil` the last (empty means "to the end"). Days are calendar days in the trip's time zone.
 - An expense has a **participant mode**:
-  - **auto** (the default "split equally between everyone on the trip that day"): the people are worked out *when balances are computed*. That means everyone whose active window includes the expense's day. Fixing someone's join or leave day later re-splits every affected expense automatically.
+  - **auto** (the default "split equally between everyone on the trip that day"): the people are worked out _when balances are computed_. That means everyone whose active window includes the expense's day. Fixing someone's join or leave day later re-splits every affected expense automatically.
   - **custom**: exactly the listed people. Only an admin may list someone outside their active window. This is how "explicitly included" works (PDF §4.3/§5.1).
 - If nobody is active on an auto expense's day, the payer carries it alone, and the app explains this in the "Why?" breakdown.
 - Expense dates must fall within the trip. A trip can't be shortened while that would leave expenses, joiners or leavers outside its dates.
 
 ### Balances
+
 - `net = paid − share + payments sent − payments received`.
 - The payer's own share is simply part of their share, so nobody owes themselves (§5.4).
 - Balances can be computed "as of" any day.
 
 ### Settlement: fewest payments
+
 1. Everyone's net balance is computed. The balances sum to zero.
-2. The engine looks for the **largest number of disjoint zero-sum groups** of people. A group of *k* people settles in *k − 1* payments, so the total number of payments is `people with a non-zero balance − groups`. This is the provable minimum.
+2. The engine looks for the **largest number of disjoint zero-sum groups** of people. A group of _k_ people settles in _k − 1_ payments, so the total number of payments is `people with a non-zero balance − groups`. This is the provable minimum.
 3. It uses an exact subset search for up to 18 people with non-zero balances. Above that it falls back to greedy matching (largest debtor pays largest creditor).
 
 Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checked in the browser too: three people who each paid for the next one all show "settled", with no payments needed.
 
 ### Concurrency (§5.7, §5.8)
+
 - **Versions:** trips, stops, expenses and people carry a version number. A save based on an old version is rejected and the editor sees "Someone else just changed this", with a button to load the latest.
 - **Stop order** uses **fractional indexing** (`COLLATE "C"` keys). Inserting a stop between two others writes one row and never renumbers the rest, so simultaneous inserts can't clobber each other.
 - **Live updates:** every write is pushed to the trip's open pages over Server-Sent Events. Pages also refresh when the tab regains focus. With more than one server instance, set `REALTIME_FANOUT=postgres` so events travel between instances through Postgres `LISTEN/NOTIFY`.
@@ -279,40 +300,41 @@ Then open <http://localhost:3000/demo> for the pre-filled trip, or sign in as a 
 
 Useful scripts:
 
-| Script | What it does |
-|---|---|
-| `npm run dev` | Development server |
-| `npm run build && npm start` | Production build and server (`output: "standalone"`, ready for a container) |
-| `npm test` | Unit tests (money engine, trip assistant, AI-ideas helpers) |
-| `npm run typecheck` · `npm run lint` | Type checks and lint |
-| `npm run db:migrate` · `npm run db:studio` | Apply migrations · browse the database |
-| `node scripts/screenshots.mjs docs/screenshots http://localhost:3000` | Re-take the README screenshots (needs Chrome and a running app) |
+| Script                                                                  | What it does                                                                                                                       |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                                           | Development server                                                                                                                 |
+| `npm run build && npm start`                                            | Production build and server (`output: "standalone"`, ready for a container)                                                        |
+| `npm test`                                                              | Unit tests (money engine, trip assistant, AI-ideas helpers)                                                                        |
+| `npm run typecheck` · `npm run lint`                                    | Type checks and lint                                                                                                               |
+| `npm run db:migrate` · `npm run db:studio`                              | Apply migrations · browse the database                                                                                             |
+| `node scripts/screenshots.mjs docs/screenshots http://localhost:3000`   | Re-take the README screenshots (needs Chrome and a running app)                                                                    |
 | `node scripts/demo-video.mjs <out.webm> http://localhost:3000 <ffmpeg>` | Re-record the demo video (needs Chrome, ffmpeg with VP9, and a running app; it adds an expense to a fresh demo copy and closes it) |
 
 ### Environment variables
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `DATABASE_URL` | yes | PostgreSQL connection string. On Neon, the pooled one (host ends in `-pooler`). |
-| `DATABASE_URL_UNPOOLED` | no | Direct connection for migrations (Neon). Falls back to `DATABASE_URL`. |
-| `REALTIME_FANOUT` | no | `local` (default, one server instance) or `postgres` (LISTEN/NOTIFY between instances). |
-| `AUTH_SECRET` | yes | Secret for signing sessions (`npx auth secret`). |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Google OAuth client. Without them the Google button is hidden and guest sign-in still works. Redirect URI: `<site>/api/auth/callback/google`. |
-| `ANTHROPIC_API_KEY` | no | Claude API key for AI stop ideas. Without it the Ideas sheet says AI ideas aren't set up; everything else works. |
-| `NEXT_PUBLIC_APP_URL` | no | Public base URL of the deployment. |
+| Variable                               | Required | Purpose                                                                                                                                       |
+| -------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                         | yes      | PostgreSQL connection string. On Neon, the pooled one (host ends in `-pooler`).                                                               |
+| `DATABASE_URL_UNPOOLED`                | no       | Direct connection for migrations (Neon). Falls back to `DATABASE_URL`.                                                                        |
+| `REALTIME_FANOUT`                      | no       | `local` (default, one server instance) or `postgres` (LISTEN/NOTIFY between instances).                                                       |
+| `AUTH_SECRET`                          | yes      | Secret for signing sessions (`npx auth secret`).                                                                                              |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no       | Google OAuth client. Without them the Google button is hidden and guest sign-in still works. Redirect URI: `<site>/api/auth/callback/google`. |
+| `ANTHROPIC_API_KEY`                    | no       | Claude API key for AI stop ideas. Without it the Ideas sheet says AI ideas aren't set up; everything else works.                              |
+| `NEXT_PUBLIC_APP_URL`                  | no       | Public base URL of the deployment.                                                                                                            |
 
 No secrets are committed. `.env*` files are git-ignored except `.env.example`.
 
 ### External services and failures
+
 All external services are optional, and only Claude needs a key. The core app (trips, expenses, balances, settlement) never depends on them.
 
-| Service | Used for | If it fails |
-|---|---|---|
-| OpenStreetMap tiles | Map background | The map shows a blank background; pins, route and everything else keep working. |
-| Photon (komoot) | Place suggestions and coordinates | Suggestions don't appear and the field is plain text. Stops save without a pin and can be placed later ("Find on map"). Lookups time out after 2.5 s and never block a save. |
-| Frankfurter (ECB rates) | Suggested exchange rate | The form says the rate couldn't be fetched and you type it in. |
-| Anthropic (Claude) | AI stop ideas | The Ideas sheet explains what went wrong (not set up, key rejected, timed out, unreachable, daily limit) and shows previously saved ideas when there are any. Nothing else is affected. |
-| Google OAuth | Sign-in | Guest sign-in still works. |
+| Service                 | Used for                          | If it fails                                                                                                                                                                             |
+| ----------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OpenStreetMap tiles     | Map background                    | The map shows a blank background; pins, route and everything else keep working.                                                                                                         |
+| Photon (komoot)         | Place suggestions and coordinates | Suggestions don't appear and the field is plain text. Stops save without a pin and can be placed later ("Find on map"). Lookups time out after 2.5 s and never block a save.            |
+| Frankfurter (ECB rates) | Suggested exchange rate           | The form says the rate couldn't be fetched and you type it in.                                                                                                                          |
+| Anthropic (Claude)      | AI stop ideas                     | The Ideas sheet explains what went wrong (not set up, key rejected, timed out, unreachable, daily limit) and shows previously saved ideas when there are any. Nothing else is affected. |
+| Google OAuth            | Sign-in                           | Guest sign-in still works.                                                                                                                                                              |
 
 ## Deployment (Azure)
 
@@ -354,10 +376,12 @@ docs/                  problem statement, requirements checklist, design system,
 ## Open-source libraries and boilerplate (declared per PDF §10)
 
 **Boilerplate:**
+
 - The project started from `create-next-app` (Next.js).
 - UI primitives were generated with the **shadcn/ui** CLI (Base UI flavour) and then restyled for this design.
 
 **Runtime libraries:**
+
 - Next.js · React · Auth.js (`next-auth`, `@auth/drizzle-adapter`)
 - Drizzle ORM · postgres.js
 - Base UI · shadcn · Tailwind CSS · tw-animate-css · class-variance-authority · `cn` · lucide-react
@@ -368,12 +392,14 @@ docs/                  problem statement, requirements checklist, design system,
 - `@anthropic-ai/sdk` (Claude, for AI stop ideas)
 
 **Development tools:**
+
 - TypeScript · ESLint (`eslint-config-next`)
 - Prettier (+ Tailwind plugin)
 - Vitest · drizzle-kit · tsx · dotenv
 - sharp (renders the app icons, `scripts/make-icons.mjs`)
 
 **Data and services:**
+
 - © OpenStreetMap contributors (map tiles)
 - Photon by komoot (geocoding)
 - Frankfurter (European Central Bank reference rates)

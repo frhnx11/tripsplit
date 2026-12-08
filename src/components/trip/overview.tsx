@@ -35,14 +35,32 @@ export interface ActivityItem {
 
 function TripClock() {
   const { trip, isClosed } = useTrip();
-  if (isClosed) return <Badge variant="ink"><Lock /> Trip closed</Badge>;
+  if (isClosed)
+    return (
+      <Badge variant="ink">
+        <Lock /> Trip closed
+      </Badge>
+    );
   const n = dayNumber(trip.startDate, trip.today);
   if (n < 1) {
     const days = 1 - n;
-    return <Badge variant="yellow" tilt="left"><CalendarDays /> Starts in {pluralise(days, "day")}</Badge>;
+    return (
+      <Badge variant="yellow" tilt="left">
+        <CalendarDays /> Starts in {pluralise(days, "day")}
+      </Badge>
+    );
   }
-  if (n > trip.dayCount) return <Badge variant="lilac" tilt="left">Trip dates are over — time to settle</Badge>;
-  return <Badge variant="yellow" tilt="left">Day {n} of {trip.dayCount}</Badge>;
+  if (n > trip.dayCount)
+    return (
+      <Badge variant="lilac" tilt="left">
+        Trip dates are over — time to settle
+      </Badge>
+    );
+  return (
+    <Badge variant="yellow" tilt="left">
+      Day {n} of {trip.dayCount}
+    </Badge>
+  );
 }
 
 function HeroBalance() {
@@ -57,9 +75,15 @@ function HeroBalance() {
         <TripClock />
       </div>
       <div className="mt-2 text-lg font-bold">
-        {net > 0 ? "You get back" : net < 0 ? "You owe" : view.expenses.length ? "You're all square" : "Nothing spent yet"}
+        {net > 0
+          ? "You get back"
+          : net < 0
+            ? "You owe"
+            : view.expenses.length
+              ? "You're all square"
+              : "Nothing spent yet"}
       </div>
-      <div className="money text-[2.75rem] leading-none font-extrabold tracking-tight sm:text-6xl">
+      <div className="text-[2.75rem] leading-none font-extrabold money tracking-tight sm:text-6xl">
         {money(Math.abs(net))}
       </div>
       <div className="mt-3 text-sm font-semibold text-white/80">
@@ -94,7 +118,10 @@ function RouteStrip() {
     <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
       <SectionTitle
         action={
-          <Link href={`/t/${trip.id}/route`} className="text-sm font-bold text-cobalt-deep underline-offset-2 hover:underline">
+          <Link
+            href={`/t/${trip.id}/route`}
+            className="text-sm font-bold text-cobalt-deep underline-offset-2 hover:underline"
+          >
             Edit route
           </Link>
         }
@@ -110,7 +137,9 @@ function RouteStrip() {
                 title={s.modeFromPrev ? TRAVEL_MODE_SHORT[s.modeFromPrev] : "Mode not set"}
               >
                 <ModeIcon mode={s.modeFromPrev} className="size-3.5" />
-                <span className="sr-only">by {s.modeFromPrev ? TRAVEL_MODE_SHORT[s.modeFromPrev] : "unknown mode"}, then</span>
+                <span className="sr-only">
+                  by {s.modeFromPrev ? TRAVEL_MODE_SHORT[s.modeFromPrev] : "unknown mode"}, then
+                </span>
               </span>
             )}
             <span
@@ -134,7 +163,10 @@ function People() {
     <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
       <SectionTitle
         action={
-          <Link href={`/t/${trip.id}/people`} className="inline-flex items-center gap-1 text-sm font-bold text-cobalt-deep hover:underline">
+          <Link
+            href={`/t/${trip.id}/people`}
+            className="inline-flex items-center gap-1 text-sm font-bold text-cobalt-deep hover:underline"
+          >
             <Share2 className="size-4" /> Invite
           </Link>
         }
@@ -151,7 +183,11 @@ function People() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 truncate font-bold">
                   {m.id === me.id ? `${m.displayName} (you)` : m.displayName}
-                  {m.role === "admin" && <span className="text-[10px] font-extrabold tracking-wide text-muted-foreground uppercase">admin</span>}
+                  {m.role === "admin" && (
+                    <span className="text-[10px] font-extrabold tracking-wide text-muted-foreground uppercase">
+                      admin
+                    </span>
+                  )}
                 </div>
                 {(lateJoin || left) && (
                   <div className="text-xs font-semibold text-muted-foreground">
@@ -179,7 +215,7 @@ function Budget() {
     <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h2 className="text-lg font-extrabold">Budget</h2>
-        <span className={cn("money text-sm font-extrabold", over && "text-destructive")}>
+        <span className={cn("text-sm font-extrabold money", over && "text-destructive")}>
           {money(view.totalSpend)} / {money(trip.budgetMinor)}
         </span>
       </div>
@@ -198,7 +234,9 @@ function Activity({ items }: { items: ActivityItem[] }) {
     <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
       <SectionTitle>Activity</SectionTitle>
       {items.length === 0 ? (
-        <p className="text-sm font-semibold text-muted-foreground">Changes from everyone show up here.</p>
+        <p className="text-sm font-semibold text-muted-foreground">
+          Changes from everyone show up here.
+        </p>
       ) : (
         <ol className="flex flex-col gap-3">
           {items.map((a) => (
@@ -206,7 +244,11 @@ function Activity({ items }: { items: ActivityItem[] }) {
               <span className="mt-1.5 size-2 shrink-0 rounded-full border border-ink bg-tangerine" />
               <div className="min-w-0">
                 <p className="font-semibold">{a.summary}</p>
-                <time dateTime={a.createdAt} className="text-xs font-semibold text-muted-foreground" suppressHydrationWarning>
+                <time
+                  dateTime={a.createdAt}
+                  className="text-xs font-semibold text-muted-foreground"
+                  suppressHydrationWarning
+                >
                   {timeAgo(a.createdAt)}
                 </time>
               </div>
@@ -281,7 +323,12 @@ function GettingStarted() {
             <span className="text-xs font-semibold text-muted-foreground">{s.body}</span>
             {!s.done &&
               (s.href ? (
-                <Button size="sm" variant="outline" className="mt-auto self-start" render={<Link href={s.href} />}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-auto self-start"
+                  render={<Link href={s.href} />}
+                >
                   {s.cta} <ArrowRight />
                 </Button>
               ) : (
@@ -304,14 +351,19 @@ export function Overview({ activity }: { activity: ActivityItem[] }) {
       <div className="hidden lg:block">
         <h1 className="text-4xl font-extrabold tracking-tight">{trip.name}</h1>
         <p className="mt-1 font-semibold text-muted-foreground">
-          {formatDateRange(trip.startDate, trip.endDate)} · {pluralise(trip.dayCount, "day")} · {trip.currency}
+          {formatDateRange(trip.startDate, trip.endDate)} · {pluralise(trip.dayCount, "day")} ·{" "}
+          {trip.currency}
         </p>
       </div>
       {isClosed && (
         <div className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-pop-mint p-3.5 font-semibold">
           <CheckCircle2 className="size-5 shrink-0" />
-          <span className="flex-1 text-sm">This trip is closed. Expenses are locked — you can still record payments.</span>
-          <Link href={`/t/${trip.id}/summary`} className="text-sm font-extrabold underline">Report</Link>
+          <span className="flex-1 text-sm">
+            This trip is closed. Expenses are locked — you can still record payments.
+          </span>
+          <Link href={`/t/${trip.id}/summary`} className="text-sm font-extrabold underline">
+            Report
+          </Link>
         </div>
       )}
       <GettingStarted />
@@ -323,7 +375,10 @@ export function Overview({ activity }: { activity: ActivityItem[] }) {
             <SectionTitle
               action={
                 view.expenses.length > 0 && (
-                  <Link href={`/t/${trip.id}/expenses`} className="text-sm font-bold text-cobalt-deep hover:underline">
+                  <Link
+                    href={`/t/${trip.id}/expenses`}
+                    className="text-sm font-bold text-cobalt-deep hover:underline"
+                  >
                     See all {view.expenses.length}
                   </Link>
                 )

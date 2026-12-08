@@ -22,7 +22,9 @@ function member(id: string, order: number, from = D(1), until: string | null = n
 }
 
 let seq = 0;
-function expense(partial: Partial<LedgerExpense> & Pick<LedgerExpense, "amountMinor" | "paidById">): LedgerExpense {
+function expense(
+  partial: Partial<LedgerExpense> & Pick<LedgerExpense, "amountMinor" | "paidById">,
+): LedgerExpense {
   return {
     id: `e${++seq}`,
     title: "Expense",
@@ -87,14 +89,24 @@ describe("computeShares", () => {
   const leaver = member("L", 4, D(1), D(3)); // last day Day 3
 
   it("person joins mid-trip → not charged for earlier expenses", () => {
-    const r = computeShares(expense({ amountMinor: 240000, paidById: "B", spentOn: D(2) }), [A, B, C, late]);
+    const r = computeShares(expense({ amountMinor: 240000, paidById: "B", spentOn: D(2) }), [
+      A,
+      B,
+      C,
+      late,
+    ]);
     expect(r.participants).toEqual(["A", "B", "C"]);
     expect(r.shares.has("N")).toBe(false);
     expect(r.excluded).toEqual([{ memberId: "N", reason: "not_joined_yet" }]);
   });
 
   it("late joiner IS charged from their join day onwards", () => {
-    const r = computeShares(expense({ amountMinor: 120000, paidById: "C", spentOn: D(4) }), [A, B, C, late]);
+    const r = computeShares(expense({ amountMinor: 120000, paidById: "C", spentOn: D(4) }), [
+      A,
+      B,
+      C,
+      late,
+    ]);
     expect(r.shares.get("N")).toBe(30000);
   });
 
@@ -113,9 +125,17 @@ describe("computeShares", () => {
   });
 
   it("person leaves early → not charged after their exit, but charged on their last day", () => {
-    const onLastDay = computeShares(expense({ amountMinor: 900, paidById: "A", spentOn: D(3) }), [A, B, leaver]);
+    const onLastDay = computeShares(expense({ amountMinor: 900, paidById: "A", spentOn: D(3) }), [
+      A,
+      B,
+      leaver,
+    ]);
     expect(onLastDay.shares.get("L")).toBe(300);
-    const after = computeShares(expense({ amountMinor: 900, paidById: "A", spentOn: D(4) }), [A, B, leaver]);
+    const after = computeShares(expense({ amountMinor: 900, paidById: "A", spentOn: D(4) }), [
+      A,
+      B,
+      leaver,
+    ]);
     expect(after.shares.has("L")).toBe(false);
     expect(after.excluded).toEqual([{ memberId: "L", reason: "already_left" }]);
   });
@@ -126,7 +146,10 @@ describe("computeShares", () => {
         amountMinor: 1000,
         paidById: "A",
         participantMode: "custom",
-        splits: [{ memberId: "B", value: null }, { memberId: "C", value: null }],
+        splits: [
+          { memberId: "B", value: null },
+          { memberId: "C", value: null },
+        ],
       }),
       [A, B, C],
     );
@@ -140,7 +163,10 @@ describe("computeShares", () => {
         paidById: "A",
         splitType: "exact",
         participantMode: "custom",
-        splits: [{ memberId: "A", value: 700 }, { memberId: "B", value: 300 }],
+        splits: [
+          { memberId: "A", value: 700 },
+          { memberId: "B", value: 300 },
+        ],
       }),
       [A, B],
     );
@@ -152,7 +178,10 @@ describe("computeShares", () => {
           paidById: "A",
           splitType: "exact",
           participantMode: "custom",
-          splits: [{ memberId: "A", value: 700 }, { memberId: "B", value: 200 }],
+          splits: [
+            { memberId: "A", value: 700 },
+            { memberId: "B", value: 200 },
+          ],
         }),
         [A, B],
       ),
@@ -166,7 +195,10 @@ describe("computeShares", () => {
         paidById: "A",
         splitType: "shares",
         participantMode: "custom",
-        splits: [{ memberId: "A", value: 2 }, { memberId: "B", value: 1 }],
+        splits: [
+          { memberId: "A", value: 2 },
+          { memberId: "B", value: 1 },
+        ],
       }),
       [A, B],
     );
@@ -177,7 +209,11 @@ describe("computeShares", () => {
         paidById: "A",
         splitType: "percent",
         participantMode: "custom",
-        splits: [{ memberId: "A", value: 3333 }, { memberId: "B", value: 3333 }, { memberId: "C", value: 3334 }],
+        splits: [
+          { memberId: "A", value: 3333 },
+          { memberId: "B", value: 3333 },
+          { memberId: "C", value: 3334 },
+        ],
       }),
       [A, B, C],
     );
@@ -237,9 +273,24 @@ describe("simplifyDebts", () => {
       members: [member("A", 0), member("B", 1), member("C", 2)],
       expenses: [
         // A covers B, B covers C, C covers A — same amount each.
-        expense({ amountMinor: 100, paidById: "A", participantMode: "custom", splits: [{ memberId: "B", value: null }] }),
-        expense({ amountMinor: 100, paidById: "B", participantMode: "custom", splits: [{ memberId: "C", value: null }] }),
-        expense({ amountMinor: 100, paidById: "C", participantMode: "custom", splits: [{ memberId: "A", value: null }] }),
+        expense({
+          amountMinor: 100,
+          paidById: "A",
+          participantMode: "custom",
+          splits: [{ memberId: "B", value: null }],
+        }),
+        expense({
+          amountMinor: 100,
+          paidById: "B",
+          participantMode: "custom",
+          splits: [{ memberId: "C", value: null }],
+        }),
+        expense({
+          amountMinor: 100,
+          paidById: "C",
+          participantMode: "custom",
+          splits: [{ memberId: "A", value: null }],
+        }),
       ],
       settlements: [],
     });
@@ -278,7 +329,7 @@ describe("simplifyDebts", () => {
 
   it("random ledgers: shares add up, balances sum to zero, settlement clears everyone in ≤ n−1 payments", () => {
     let seed = 42;
-    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
     for (let round = 0; round < 200; round++) {
       const n = 2 + Math.floor(rand() * 9);
       const members = Array.from({ length: n }, (_, i) => {
@@ -320,9 +371,27 @@ describe("Rajasthan Trip (problem statement §9)", () => {
     member("neha", 3, D(4)),
   ];
   const expenses: LedgerExpense[] = [
-    expense({ title: "Jaipur hotel", amountMinor: 900000, paidById: "aman", spentOn: D(1), category: "stay" }),
-    expense({ title: "Dinner in Jaipur", amountMinor: 240000, paidById: "riya", spentOn: D(2), category: "food" }),
-    expense({ title: "Scooter rental", amountMinor: 120000, paidById: "karan", spentOn: D(4), category: "transport" }),
+    expense({
+      title: "Jaipur hotel",
+      amountMinor: 900000,
+      paidById: "aman",
+      spentOn: D(1),
+      category: "stay",
+    }),
+    expense({
+      title: "Dinner in Jaipur",
+      amountMinor: 240000,
+      paidById: "riya",
+      spentOn: D(2),
+      category: "food",
+    }),
+    expense({
+      title: "Scooter rental",
+      amountMinor: 120000,
+      paidById: "karan",
+      spentOn: D(4),
+      category: "transport",
+    }),
   ];
   const ledger = { members, expenses, settlements: [] };
 

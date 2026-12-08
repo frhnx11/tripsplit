@@ -122,7 +122,11 @@ export function TripProvider({ view, children }: { view: TripView; children: Rea
     const me = memberById.get(view.me.memberId)!;
     const { trip } = view;
     const defaultDate =
-      trip.today < trip.startDate ? trip.startDate : trip.today > trip.endDate ? trip.endDate : trip.today;
+      trip.today < trip.startDate
+        ? trip.startDate
+        : trip.today > trip.endDate
+          ? trip.endDate
+          : trip.today;
     return {
       view,
       trip,
@@ -138,7 +142,8 @@ export function TripProvider({ view, children }: { view: TripView; children: Rea
       live,
       viewers,
       expenseSheet,
-      openExpense: (expenseId = null, defaults) => setExpenseSheet({ open: true, expenseId, defaults }),
+      openExpense: (expenseId = null, defaults) =>
+        setExpenseSheet({ open: true, expenseId, defaults }),
       closeExpense: () => setExpenseSheet((s) => ({ ...s, open: false })),
     };
   }, [view, live, viewers, expenseSheet]);

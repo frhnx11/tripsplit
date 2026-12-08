@@ -22,7 +22,12 @@ export function parseRate(rate: string): { num: bigint; den: bigint } | null {
  * (1 unit of `from` = `rate` units of `to`). Rounds half up to the nearest minor unit.
  * Returns null for an invalid rate or a result too large to store safely.
  */
-export function convertMinor(originalMinor: number, from: string, to: string, rate: string): number | null {
+export function convertMinor(
+  originalMinor: number,
+  from: string,
+  to: string,
+  rate: string,
+): number | null {
   const r = parseRate(rate);
   if (!r || !Number.isSafeInteger(originalMinor) || originalMinor <= 0) return null;
   const n = BigInt(originalMinor) * r.num * 10n ** BigInt(minorDigits(to));

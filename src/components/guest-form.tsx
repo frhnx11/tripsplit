@@ -7,7 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInAsGuest } from "@/server/actions/auth";
 
-export function GuestForm({ callbackUrl, cta = "Continue" }: { callbackUrl: string; cta?: string }) {
+export function GuestForm({
+  callbackUrl,
+  cta = "Continue",
+}: {
+  callbackUrl: string;
+  cta?: string;
+}) {
   const [state, action, pending] = React.useActionState(signInAsGuest, { error: null });
   return (
     <form action={action} className="flex flex-col gap-2">

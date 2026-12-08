@@ -40,7 +40,12 @@ export function JoinCodeForm() {
           className="font-mono text-lg font-extrabold tracking-[0.2em] uppercase"
           aria-invalid={Boolean(error)}
         />
-        <Button type="submit" variant="ink" disabled={pending || code.length < 4} aria-label="Find trip">
+        <Button
+          type="submit"
+          variant="ink"
+          disabled={pending || code.length < 4}
+          aria-label="Find trip"
+        >
           <ArrowRight />
         </Button>
       </div>

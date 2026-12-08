@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowRight, Check, Download, HandCoins, HelpCircle, PartyPopper, Undo2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Download,
+  HandCoins,
+  HelpCircle,
+  PartyPopper,
+  Undo2,
+} from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
@@ -22,7 +30,10 @@ const NOW = "now";
 export function BalancesView() {
   const { view, trip, money, day, me, memberById, isClosed } = useTrip();
   const ledger = useLedger();
-  const days = React.useMemo(() => eachDay(trip.startDate, trip.endDate), [trip.startDate, trip.endDate]);
+  const days = React.useMemo(
+    () => eachDay(trip.startDate, trip.endDate),
+    [trip.startDate, trip.endDate],
+  );
   const [asOf, setAsOf] = React.useState<string>(NOW);
   const [why, setWhy] = React.useState<string | null>(null);
   const [settle, setSettle] = React.useState<SettleTarget | null>(null);
@@ -33,13 +44,16 @@ export function BalancesView() {
     return {
       balances,
       transfers: simplifyDebts(balances.map((b) => ({ id: b.memberId, net: b.net }))),
-      spent: ledger.expenses.filter((e) => asOf === NOW || e.spentOn <= asOf).reduce((s, e) => s + e.amountMinor, 0),
+      spent: ledger.expenses
+        .filter((e) => asOf === NOW || e.spentOn <= asOf)
+        .reduce((s, e) => s + e.amountMinor, 0),
     };
   }, [ledger, asOf, view.members]);
 
   const maxAbs = Math.max(1, ...atPoint.balances.map((b) => Math.abs(b.net)));
   const sliderIndex = asOf === NOW ? days.length : days.indexOf(asOf);
-  const name = (id: string) => (id === me.id ? "You" : (memberById.get(id)?.displayName ?? "Someone"));
+  const name = (id: string) =>
+    id === me.id ? "You" : (memberById.get(id)?.displayName ?? "Someone");
   const pays = (id: string) => (id === me.id ? "pay" : "pays");
 
   async function undoPayment(id: string) {
@@ -55,7 +69,10 @@ export function BalancesView() {
         subtitle="Who's owed, who owes — and the fewest payments to settle up."
         actions={
           view.expenses.length > 0 && (
-            <Button variant="outline" render={<a href={`/api/trips/${trip.id}/export?format=balances`} download />}>
+            <Button
+              variant="outline"
+              render={<a href={`/api/trips/${trip.id}/export?format=balances`} download />}
+            >
               <Download /> CSV
             </Button>
           )
@@ -99,8 +116,9 @@ export function BalancesView() {
                 <span>Now</span>
               </div>
               <p className="mt-2 text-xs font-semibold text-muted-foreground">
-                {money(atPoint.spent)} spent {asOf === NOW ? "in total" : `by the end of ${day(asOf)}`}. Slide to
-                see how balances built up over the trip.
+                {money(atPoint.spent)} spent{" "}
+                {asOf === NOW ? "in total" : `by the end of ${day(asOf)}`}. Slide to see how
+                balances built up over the trip.
               </p>
             </section>
 
@@ -129,7 +147,9 @@ export function BalancesView() {
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="flex items-center gap-2">
                             <span className="flex min-w-0 flex-1 items-center gap-1.5 font-bold">
-                              <span className="truncate">{m.id === me.id ? "You" : m.displayName}</span>
+                              <span className="truncate">
+                                {m.id === me.id ? "You" : m.displayName}
+                              </span>
                               {asOf !== NOW && asOf < m.activeFrom && (
                                 <span className="shrink-0 text-xs font-semibold text-muted-foreground">
                                   joins {day(m.activeFrom)}
@@ -140,7 +160,10 @@ export function BalancesView() {
                           </span>
                           <span className="relative h-2.5 w-full overflow-hidden rounded-full bg-cream">
                             <span
-                              className={cn("absolute inset-y-0 left-0 rounded-full", b.net >= 0 ? "bg-[#2fbf86]" : "bg-[#f06a92]")}
+                              className={cn(
+                                "absolute inset-y-0 left-0 rounded-full",
+                                b.net >= 0 ? "bg-[#2fbf86]" : "bg-[#f06a92]",
+                              )}
                               style={{ width }}
                             />
                           </span>
@@ -148,7 +171,10 @@ export function BalancesView() {
                             paid {money(b.paid)} · share {money(b.share)}
                           </span>
                         </span>
-                        <HelpCircle className="size-4 shrink-0 opacity-40 group-hover:opacity-80" aria-hidden />
+                        <HelpCircle
+                          className="size-4 shrink-0 opacity-40 group-hover:opacity-80"
+                          aria-hidden
+                        />
                       </button>
                     </li>
                   );
@@ -165,17 +191,22 @@ export function BalancesView() {
             <section className="rounded-3xl border-2 border-ink bg-pop-yellow p-4 shadow-pop">
               <div className="mb-3 flex items-start justify-between gap-2">
                 <h2 className="text-lg font-extrabold">Settle up</h2>
-                {atPoint.transfers.length > 0 && asOf === NOW && view.unsimplifiedCount > atPoint.transfers.length && (
-                  <Badge variant="ink" tilt="right">
-                    {pluralise(atPoint.transfers.length, "payment")} instead of {view.unsimplifiedCount}
-                  </Badge>
-                )}
+                {atPoint.transfers.length > 0 &&
+                  asOf === NOW &&
+                  view.unsimplifiedCount > atPoint.transfers.length && (
+                    <Badge variant="ink" tilt="right">
+                      {pluralise(atPoint.transfers.length, "payment")} instead of{" "}
+                      {view.unsimplifiedCount}
+                    </Badge>
+                  )}
               </div>
               {atPoint.transfers.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-4 text-center">
                   <PartyPopper className="size-8" />
                   <p className="font-extrabold">All square!</p>
-                  <p className="text-sm font-semibold">Nobody owes anybody{asOf === NOW ? "" : " at this point"}.</p>
+                  <p className="text-sm font-semibold">
+                    Nobody owes anybody{asOf === NOW ? "" : " at this point"}.
+                  </p>
                 </div>
               ) : (
                 <ol className="flex flex-col gap-2.5">
@@ -186,21 +217,43 @@ export function BalancesView() {
                     return (
                       <li
                         key={`${t.fromId}-${t.toId}`}
-                        className={cn("rounded-2xl border-2 border-ink bg-paper p-3", mine && "ring-2 ring-cobalt ring-offset-2 ring-offset-pop-yellow")}
+                        className={cn(
+                          "rounded-2xl border-2 border-ink bg-paper p-3",
+                          mine && "ring-2 ring-cobalt ring-offset-2 ring-offset-pop-yellow",
+                        )}
                       >
                         <div className="flex items-center gap-2">
-                          <MemberAvatar name={from.displayName} color={from.color} image={from.image} size="sm" />
+                          <MemberAvatar
+                            name={from.displayName}
+                            color={from.color}
+                            image={from.image}
+                            size="sm"
+                          />
                           <ArrowRight className="size-4 shrink-0" aria-hidden />
-                          <MemberAvatar name={to.displayName} color={to.color} image={to.image} size="sm" />
+                          <MemberAvatar
+                            name={to.displayName}
+                            color={to.color}
+                            image={to.image}
+                            size="sm"
+                          />
                           <span className="min-w-0 flex-1 text-sm font-bold">
                             {name(t.fromId)} {pays(t.fromId)} {name(t.toId)}
                           </span>
-                          <span className="money shrink-0 text-lg font-extrabold">{money(t.amountMinor)}</span>
+                          <span className="shrink-0 text-lg font-extrabold money">
+                            {money(t.amountMinor)}
+                          </span>
                         </div>
                         {asOf === NOW && (
                           <div className="mt-2.5 flex justify-end">
-                            <Button size="sm" variant={mine ? "cobalt" : "outline"} onClick={() => setSettle(t)}>
-                              <Check /> {to.upiId && trip.currency === "INR" ? "Pay / mark paid" : "Mark paid"}
+                            <Button
+                              size="sm"
+                              variant={mine ? "cobalt" : "outline"}
+                              onClick={() => setSettle(t)}
+                            >
+                              <Check />{" "}
+                              {to.upiId && trip.currency === "INR"
+                                ? "Pay / mark paid"
+                                : "Mark paid"}
                             </Button>
                           </div>
                         )}
@@ -211,11 +264,15 @@ export function BalancesView() {
               )}
               {atPoint.transfers.length > 0 && (
                 <p className="mt-3 text-xs font-semibold">
-                  Debts are netted across the whole group — including circular ones — so this is the smallest
-                  number of payments that settles everyone exactly.
+                  Debts are netted across the whole group — including circular ones — so this is the
+                  smallest number of payments that settles everyone exactly.
                 </p>
               )}
-              {isClosed && <p className="mt-2 text-xs font-bold">The trip is closed — payments can still be recorded.</p>}
+              {isClosed && (
+                <p className="mt-2 text-xs font-bold">
+                  The trip is closed — payments can still be recorded.
+                </p>
+              )}
             </section>
 
             {/* Payment history */}
@@ -238,7 +295,7 @@ export function BalancesView() {
                           {s.method && ` · ${s.method}`}
                         </span>
                       </span>
-                      <span className="money font-extrabold">{money(s.amountMinor)}</span>
+                      <span className="font-extrabold money">{money(s.amountMinor)}</span>
                       <Button
                         size="icon-sm"
                         variant="ghost"

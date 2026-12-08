@@ -24,7 +24,8 @@ export async function GET(request: Request) {
 
   const key = `${from}-${to}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL) return Response.json({ rate: hit.rate, date: hit.date, source: "ECB" });
+  if (hit && Date.now() - hit.at < TTL)
+    return Response.json({ rate: hit.rate, date: hit.date, source: "ECB" });
 
   try {
     const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`, {
@@ -40,6 +41,9 @@ export async function GET(request: Request) {
     return Response.json({ rate: entry.rate, date: entry.date, source: "ECB" });
   } catch {
     // Not fatal: the form falls back to asking for the rate.
-    return Response.json({ error: "Couldn't fetch today's rate — type the rate you got." }, { status: 503 });
+    return Response.json(
+      { error: "Couldn't fetch today's rate — type the rate you got." },
+      { status: 503 },
+    );
   }
 }

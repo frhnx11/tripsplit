@@ -34,7 +34,13 @@ export function upiLink(opts: { upiId: string; name: string; amountMinor: number
 
 const METHODS = ["UPI", "Cash", "Bank transfer", "Other"] as const;
 
-export function SettleSheet({ target, onClose }: { target: SettleTarget | null; onClose: () => void }) {
+export function SettleSheet({
+  target,
+  onClose,
+}: {
+  target: SettleTarget | null;
+  onClose: () => void;
+}) {
   const { trip, memberById, money, me } = useTrip();
   const from = target ? memberById.get(target.fromId) : undefined;
   const to = target ? memberById.get(target.toId) : undefined;
@@ -57,11 +63,17 @@ export function SettleSheet({ target, onClose }: { target: SettleTarget | null; 
   const canUpi = trip.currency === "INR" && Boolean(to?.upiId);
   const link =
     canUpi && to && amountMinor && amountMinor > 0
-      ? upiLink({ upiId: to.upiId!, name: to.displayName, amountMinor, note: `${trip.name} settle-up` })
+      ? upiLink({
+          upiId: to.upiId!,
+          name: to.displayName,
+          amountMinor,
+          note: `${trip.name} settle-up`,
+        })
       : null;
 
   function save() {
-    if (!target || !amountMinor || amountMinor <= 0) return setError("Enter the amount that was paid");
+    if (!target || !amountMinor || amountMinor <= 0)
+      return setError("Enter the amount that was paid");
     startTransition(async () => {
       const res = await recordSettlement({
         tripId: trip.id,
@@ -88,7 +100,11 @@ export function SettleSheet({ target, onClose }: { target: SettleTarget | null; 
       size="sm"
       footer={
         <>
-          {error && <p role="alert" className="flex-1 text-sm font-bold text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="flex-1 text-sm font-bold text-destructive">
+              {error}
+            </p>
+          )}
           <Button size="lg" className="ml-auto" onClick={save} disabled={pending}>
             {pending ? "Saving…" : "Mark as paid"}
           </Button>
@@ -99,7 +115,12 @@ export function SettleSheet({ target, onClose }: { target: SettleTarget | null; 
         <div className="flex flex-col gap-5">
           <div className="flex items-center justify-center gap-3 rounded-2xl border-2 border-ink bg-paper p-4">
             <div className="flex flex-col items-center gap-1 text-sm font-bold">
-              <MemberAvatar name={from.displayName} color={from.color} image={from.image} size="lg" />
+              <MemberAvatar
+                name={from.displayName}
+                color={from.color}
+                image={from.image}
+                size="lg"
+              />
               {from.id === me.id ? "You" : from.displayName}
             </div>
             <ArrowRight className="size-6 shrink-0" />
@@ -117,13 +138,16 @@ export function SettleSheet({ target, onClose }: { target: SettleTarget | null; 
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-              className="money text-lg font-extrabold"
+              className="text-lg font-extrabold money"
             />
-            {amountMinor !== null && target && amountMinor < target.amountMinor && amountMinor > 0 && (
-              <p className="text-xs font-semibold text-muted-foreground">
-                Partial payment — {money(target.amountMinor - amountMinor)} will still be owed.
-              </p>
-            )}
+            {amountMinor !== null &&
+              target &&
+              amountMinor < target.amountMinor &&
+              amountMinor > 0 && (
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Partial payment — {money(target.amountMinor - amountMinor)} will still be owed.
+                </p>
+              )}
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-sm font-bold" id="method-label">
@@ -156,11 +180,16 @@ export function SettleSheet({ target, onClose }: { target: SettleTarget | null; 
                   </Button>
                 )}
                 <div className="rounded-xl border-2 border-ink bg-white p-2">
-                  <QRCodeSVG value={link} size={148} marginSize={1} title={`UPI QR to pay ${to.displayName}`} />
+                  <QRCodeSVG
+                    value={link}
+                    size={148}
+                    marginSize={1}
+                    title={`UPI QR to pay ${to.displayName}`}
+                  />
                 </div>
                 <p className="text-xs font-semibold">
-                  Scan with any UPI app to pay <span className="font-extrabold">{to.upiId}</span>. Come back and tap
-                  “Mark as paid” when it&apos;s done.
+                  Scan with any UPI app to pay <span className="font-extrabold">{to.upiId}</span>.
+                  Come back and tap “Mark as paid” when it&apos;s done.
                 </p>
               </div>
             ) : (

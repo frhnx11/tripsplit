@@ -23,11 +23,17 @@ export function JoinForm({
   trip: { startDate: string; endDate: string; today: string; status: "active" | "closed" };
 }) {
   const router = useRouter();
-  const sameName = (n: string) => placeholders.find((p) => p.name.trim().toLowerCase() === n.trim().toLowerCase());
+  const sameName = (n: string) =>
+    placeholders.find((p) => p.name.trim().toLowerCase() === n.trim().toLowerCase());
   // A guest called "Neha" joining a trip with a placeholder "Neha" is almost certainly her: pre-pick it.
   const [claim, setClaim] = React.useState<string | null>(() => sameName(defaultName)?.id ?? null);
   const [name, setName] = React.useState(defaultName);
-  const defaultDay = trip.today < trip.startDate ? trip.startDate : trip.today > trip.endDate ? trip.endDate : trip.today;
+  const defaultDay =
+    trip.today < trip.startDate
+      ? trip.startDate
+      : trip.today > trip.endDate
+        ? trip.endDate
+        : trip.today;
   const [from, setFrom] = React.useState(defaultDay);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
@@ -83,17 +89,26 @@ export function JoinForm({
       {!claim && (
         <>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="join-name" className="font-bold">Your name on this trip</Label>
-            <Input id="join-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor="join-name" className="font-bold">
+              Your name on this trip
+            </Label>
+            <Input
+              id="join-name"
+              value={name}
+              maxLength={40}
+              onChange={(e) => setName(e.target.value)}
+            />
             {sameName(name) && (
               <p className="rounded-xl bg-pop-yellow px-2.5 py-1.5 text-xs font-bold">
-                {sameName(name)!.name} is already on this trip. If that&apos;s you, pick &ldquo;I&apos;m {sameName(name)!.name}&rdquo; above so you
-                keep their expenses.
+                {sameName(name)!.name} is already on this trip. If that&apos;s you, pick
+                &ldquo;I&apos;m {sameName(name)!.name}&rdquo; above so you keep their expenses.
               </p>
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="join-from" className="font-bold">When did you join the group?</Label>
+            <Label htmlFor="join-from" className="font-bold">
+              When did you join the group?
+            </Label>
             <select
               id="join-from"
               value={from}
@@ -117,7 +132,10 @@ export function JoinForm({
         </>
       )}
       {error && (
-        <p role="alert" className="rounded-2xl border-2 border-ink bg-pop-pink p-3 text-sm font-bold">
+        <p
+          role="alert"
+          className="rounded-2xl border-2 border-ink bg-pop-pink p-3 text-sm font-bold"
+        >
           {error}
         </p>
       )}

@@ -19,8 +19,16 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "My trips", url: "/trips", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "New trip", url: "/trips/new", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      {
+        name: "My trips",
+        url: "/trips",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+      },
+      {
+        name: "New trip",
+        url: "/trips/new",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+      },
     ],
   };
 }

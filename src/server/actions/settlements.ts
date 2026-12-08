@@ -21,7 +21,9 @@ export async function recordSettlement(input: z.input<typeof settlementSchema>) 
       .where(and(eq(members.tripId, v.tripId), inArray(members.id, [v.fromId, v.toId])));
     if (people.length !== 2) throw new ActionError("Those people aren't on this trip");
     const name = (id: string) => people.find((p) => p.id === id)!.name;
-    await db.insert(settlements).values({ ...v, method: v.method ?? null, note: v.note ?? null, createdById: user.id });
+    await db
+      .insert(settlements)
+      .values({ ...v, method: v.method ?? null, note: v.note ?? null, createdById: user.id });
     await afterChange(
       v.tripId,
       user,

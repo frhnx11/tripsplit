@@ -64,7 +64,15 @@ function stayText(s: StopView) {
   return s.stayMinutes != null ? formatDuration(s.stayMinutes) : null;
 }
 
-function InsertButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+function InsertButton({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -72,7 +80,7 @@ function InsertButton({ label, onClick, disabled }: { label: string; onClick: ()
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="press flex size-8 items-center justify-center rounded-full border-2 border-ink bg-tangerine shadow-pop-xs disabled:hidden"
+      className="flex size-8 press items-center justify-center rounded-full border-2 border-ink bg-tangerine shadow-pop-xs disabled:hidden"
     >
       <Plus className="size-4" strokeWidth={3} />
     </button>
@@ -95,15 +103,23 @@ function Leg({
   const estimate = estimateLeg(from, to, to.modeFromPrev);
   const minutes = to.legMinutes ?? estimate?.minutes ?? null;
   return (
-    <li className="relative flex items-center gap-3 py-1.5 pl-[19px]" aria-label={`Journey from ${from.name} to ${to.name}`}>
-      <span aria-hidden className="absolute top-0 bottom-0 left-[26px] border-l-[3px] border-dashed border-ink/35" />
+    <li
+      className="relative flex items-center gap-3 py-1.5 pl-[19px]"
+      aria-label={`Journey from ${from.name} to ${to.name}`}
+    >
+      <span
+        aria-hidden
+        className="absolute top-0 bottom-0 left-[26px] border-l-[3px] border-dashed border-ink/35"
+      />
       <button
         type="button"
         onClick={onEdit}
         disabled={disabled}
         className={cn(
           "relative z-10 ml-8 flex min-h-11 flex-1 items-center gap-2.5 rounded-2xl border-2 border-dashed px-3 py-1.5 text-left transition-colors",
-          to.modeFromPrev ? "border-ink/40 bg-paper/70 hover:bg-paper" : "border-tangerine bg-tangerine/10 hover:bg-tangerine/20",
+          to.modeFromPrev
+            ? "border-ink/40 bg-paper/70 hover:bg-paper"
+            : "border-tangerine bg-tangerine/10 hover:bg-tangerine/20",
         )}
       >
         <span
@@ -120,7 +136,8 @@ function Leg({
           </span>
           {(minutes != null || estimate) && (
             <span className="block text-xs font-semibold text-muted-foreground">
-              {minutes != null && (to.legMinutes != null ? formatDuration(minutes) : `≈ ${formatDuration(minutes)}`)}
+              {minutes != null &&
+                (to.legMinutes != null ? formatDuration(minutes) : `≈ ${formatDuration(minutes)}`)}
               {estimate && ` · ${estimate.km.toLocaleString("en-IN")} km`}
               {to.legMinutes == null && estimate && " (estimate)"}
             </span>
@@ -128,7 +145,11 @@ function Leg({
         </span>
         {!disabled && <Pencil className="size-4 shrink-0 opacity-50" />}
       </button>
-      <InsertButton label={`Add a stop between ${from.name} and ${to.name}`} onClick={onInsert} disabled={disabled} />
+      <InsertButton
+        label={`Add a stop between ${from.name} and ${to.name}`}
+        onClick={onInsert}
+        disabled={disabled}
+      />
     </li>
   );
 }
@@ -153,7 +174,15 @@ function StopCard({
   disabled: boolean;
 }) {
   const { trip } = useTrip();
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: stop.id,
     disabled,
   });
@@ -183,7 +212,12 @@ function StopCard({
           {index + 1}
         </span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <button type="button" onClick={onEdit} className="w-full min-w-0 text-left" disabled={disabled}>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="w-full min-w-0 text-left"
+            disabled={disabled}
+          >
             <span className="flex flex-wrap items-center gap-x-2">
               <span className="text-lg leading-tight font-extrabold">{stop.name}</span>
               {isEnd && (
@@ -211,7 +245,11 @@ function StopCard({
                   Stay {stay}
                 </span>
               )}
-              {!stop.arriveAt && !stop.departAt && !stay && !disabled && <span>{stop.notes ? "Tap to add times and stay" : "Tap to add times, stay and notes"}</span>}
+              {!stop.arriveAt && !stop.departAt && !stay && !disabled && (
+                <span>
+                  {stop.notes ? "Tap to add times and stay" : "Tap to add times, stay and notes"}
+                </span>
+              )}
             </span>
             {stop.notes && (
               <span className="mt-1.5 flex items-start gap-1 text-sm font-medium">
@@ -225,7 +263,7 @@ function StopCard({
             type="button"
             onClick={onIdeas}
             aria-label={`Ideas for ${stop.name}: places to visit and local food`}
-            className="press inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-cream px-2.5 py-1 text-xs font-bold"
+            className="inline-flex press items-center gap-1.5 rounded-full border-2 border-ink bg-cream px-2.5 py-1 text-xs font-bold"
           >
             <Sparkles className="size-3.5 text-tangerine" aria-hidden /> Ideas · places &amp; food
           </button>
@@ -354,7 +392,12 @@ export function RoutePlanner() {
           !disabled && (
             <Button
               variant="cobalt"
-              onClick={() => setStopTarget({ kind: "add", afterStopId: stops[stops.length - 2]?.id ?? stops[0]?.id ?? null })}
+              onClick={() =>
+                setStopTarget({
+                  kind: "add",
+                  afterStopId: stops[stops.length - 2]?.id ?? stops[0]?.id ?? null,
+                })
+              }
             >
               <Plus /> Add stop
             </Button>
@@ -363,9 +406,18 @@ export function RoutePlanner() {
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <DndContext id="route-stops" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} modifiers={[restrictToVerticalAxis]}>
+          <DndContext
+            id="route-stops"
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onDragEnd}
+            modifiers={[restrictToVerticalAxis]}
+          >
             <SortableContext items={order} strategy={verticalListSortingStrategy}>
-              <ol className={cn("flex flex-col", pendingMove && "opacity-80")} aria-label="Stops in order">
+              <ol
+                className={cn("flex flex-col", pendingMove && "opacity-80")}
+                aria-label="Stops in order"
+              >
                 {!disabled && (
                   <li className="flex justify-start pb-2 pl-[11px]">
                     <button
@@ -385,7 +437,9 @@ export function RoutePlanner() {
                         to={s}
                         disabled={disabled}
                         onEdit={() => setLegStopId(s.id)}
-                        onInsert={() => setStopTarget({ kind: "add", afterStopId: stops[i - 1].id })}
+                        onInsert={() =>
+                          setStopTarget({ kind: "add", afterStopId: stops[i - 1].id })
+                        }
                       />
                     )}
                     <StopCard
@@ -404,7 +458,12 @@ export function RoutePlanner() {
                   <li className="flex justify-start pt-2 pl-[11px]">
                     <button
                       type="button"
-                      onClick={() => setStopTarget({ kind: "add", afterStopId: stops[stops.length - 1]?.id ?? null })}
+                      onClick={() =>
+                        setStopTarget({
+                          kind: "add",
+                          afterStopId: stops[stops.length - 1]?.id ?? null,
+                        })
+                      }
                       className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold text-muted-foreground hover:bg-muted"
                     >
                       <Plus className="size-3.5" /> Add a stop after {stops[stops.length - 1]?.name}
@@ -416,8 +475,8 @@ export function RoutePlanner() {
           </DndContext>
           {!disabled && (
             <p className="mt-4 text-xs font-semibold text-muted-foreground">
-              Drag the handle (or use the ⋮ menu) to reorder. Tap a journey to change how you travel. Everyone on
-              the trip sees changes instantly.
+              Drag the handle (or use the ⋮ menu) to reorder. Tap a journey to change how you
+              travel. Everyone on the trip sees changes instantly.
             </p>
           )}
         </div>

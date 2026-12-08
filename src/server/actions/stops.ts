@@ -113,7 +113,11 @@ export async function updateStop(input: z.input<typeof stopUpdateSchema>) {
     let coords: { lat: number | null; lng: number | null } = { lat: current.lat, lng: current.lng };
     if (v.lat !== undefined || v.lng !== undefined)
       coords = { lat: v.lat ?? null, lng: v.lng ?? null };
-    else if (v.name !== current.name) coords = (await geocode(v.name, await routeContext(v.tripId, v.stopId))) ?? { lat: null, lng: null };
+    else if (v.name !== current.name)
+      coords = (await geocode(v.name, await routeContext(v.tripId, v.stopId))) ?? {
+        lat: null,
+        lng: null,
+      };
     const updated = await db
       .update(stops)
       .set({

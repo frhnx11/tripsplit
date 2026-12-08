@@ -18,9 +18,7 @@ import { useTrip } from "../trip-provider";
 import { ModePicker } from "./mode-picker";
 
 export type StopSheetTarget =
-  | { kind: "edit"; stopId: string }
-  | { kind: "add"; afterStopId: string | null }
-  | null;
+  { kind: "edit"; stopId: string } | { kind: "add"; afterStopId: string | null } | null;
 
 interface FormState {
   name: string;
@@ -44,7 +42,13 @@ function fromStop(stop: StopView | undefined, tz: string): FormState {
   };
 }
 
-export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTarget; onClose: () => void }) {
+export function StopSheet({
+  target: openTarget,
+  onClose,
+}: {
+  target: StopSheetTarget;
+  onClose: () => void;
+}) {
   const { view, trip } = useTrip();
   // Keep showing the last target while the sheet animates closed, so its title doesn't flicker.
   const [lastTarget, setLastTarget] = React.useState(openTarget);
@@ -64,8 +68,14 @@ export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTa
   const editIndex = editing ? stops.indexOf(editing) : -1;
 
   // Where a new stop lands: after `afterStopId`, before the stop that follows it.
-  const afterIdx = target?.kind === "add" ? (target.afterStopId ? stops.findIndex((s) => s.id === target.afterStopId) : -1) : -1;
-  const prevStop = target?.kind === "add" ? stops[afterIdx] : editIndex > 0 ? stops[editIndex - 1] : undefined;
+  const afterIdx =
+    target?.kind === "add"
+      ? target.afterStopId
+        ? stops.findIndex((s) => s.id === target.afterStopId)
+        : -1
+      : -1;
+  const prevStop =
+    target?.kind === "add" ? stops[afterIdx] : editIndex > 0 ? stops[editIndex - 1] : undefined;
   const nextStop = target?.kind === "add" ? stops[afterIdx + 1] : undefined;
   const isFirst = target?.kind === "add" ? target.afterStopId === null : editIndex === 0;
 
@@ -88,19 +98,25 @@ export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTa
   }
 
   const stale = editing && baseVersion !== null && editing.version !== baseVersion;
-  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
 
   const arriveIso = fromZonedInput(form.arrive, trip.timezone);
   const departIso = fromZonedInput(form.depart, trip.timezone);
   const computedStay =
-    arriveIso && departIso ? Math.round((new Date(departIso).getTime() - new Date(arriveIso).getTime()) / 60000) : null;
+    arriveIso && departIso
+      ? Math.round((new Date(departIso).getTime() - new Date(arriveIso).getTime()) / 60000)
+      : null;
 
   function submit() {
     setError(null);
     if (!form.name.trim()) return setError("Name this stop");
-    if (computedStay !== null && computedStay < 0) return setError("Departure can't be before arrival");
-    const stayMinutes = computedStay ?? (form.stayHours ? Math.round(Number(form.stayHours) * 60) : null);
-    if (stayMinutes !== null && !Number.isFinite(stayMinutes)) return setError("Stay should be a number of hours");
+    if (computedStay !== null && computedStay < 0)
+      return setError("Departure can't be before arrival");
+    const stayMinutes =
+      computedStay ?? (form.stayHours ? Math.round(Number(form.stayHours) * 60) : null);
+    if (stayMinutes !== null && !Number.isFinite(stayMinutes))
+      return setError("Stay should be a number of hours");
     const fields = {
       tripId: trip.id,
       name: form.name.trim(),
@@ -114,14 +130,25 @@ export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTa
     startTransition(async () => {
       const res =
         target?.kind === "edit" && editing
-          ? await updateStop({ ...fields, stopId: editing.id, version: baseVersion ?? editing.version, legMinutes: editing.legMinutes, legNotes: editing.legNotes })
-          : await addStop({ ...fields, afterStopId: target?.kind === "add" ? target.afterStopId : null });
+          ? await updateStop({
+              ...fields,
+              stopId: editing.id,
+              version: baseVersion ?? editing.version,
+              legMinutes: editing.legMinutes,
+              legNotes: editing.legNotes,
+            })
+          : await addStop({
+              ...fields,
+              afterStopId: target?.kind === "add" ? target.afterStopId : null,
+            });
       if (!res.ok) {
         setError(res.error);
         if (res.code === "conflict") router.refresh();
         return;
       }
-      toast.success(target?.kind === "edit" ? `Saved ${fields.name}` : `Added ${fields.name} to the route`);
+      toast.success(
+        target?.kind === "edit" ? `Saved ${fields.name}` : `Added ${fields.name} to the route`,
+      );
       onClose();
     });
   }
@@ -182,7 +209,9 @@ export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTa
             placeholder="Search a city or place — e.g. Ajmer"
             value={form.name}
             onChange={(name) => setForm((f) => ({ ...f, name, coords: undefined }))}
-            onPick={(hit) => setForm((f) => ({ ...f, name: hit.name, coords: { lat: hit.lat, lng: hit.lng } }))}
+            onPick={(hit) =>
+              setForm((f) => ({ ...f, name: hit.name, coords: { lat: hit.lat, lng: hit.lng } }))
+            }
           />
         </div>
 
@@ -199,13 +228,23 @@ export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTa
             <Label htmlFor="arrive" className="font-bold">
               Arrive
             </Label>
-            <Input id="arrive" type="datetime-local" value={form.arrive} onChange={(e) => set("arrive", e.target.value)} />
+            <Input
+              id="arrive"
+              type="datetime-local"
+              value={form.arrive}
+              onChange={(e) => set("arrive", e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="depart" className="font-bold">
               Leave
             </Label>
-            <Input id="depart" type="datetime-local" value={form.depart} onChange={(e) => set("depart", e.target.value)} />
+            <Input
+              id="depart"
+              type="datetime-local"
+              value={form.depart}
+              onChange={(e) => set("depart", e.target.value)}
+            />
           </div>
         </div>
         <div className="flex flex-col gap-2">
@@ -214,7 +253,8 @@ export function StopSheet({ target: openTarget, onClose }: { target: StopSheetTa
           </Label>
           {computedStay !== null && computedStay >= 0 ? (
             <p className="rounded-xl border-2 border-dashed border-ink/40 px-3 py-2.5 text-sm font-semibold">
-              {formatDuration(computedStay) || "0m"} <span className="text-muted-foreground">— from arrival and departure</span>
+              {formatDuration(computedStay) || "0m"}{" "}
+              <span className="text-muted-foreground">— from arrival and departure</span>
             </p>
           ) : (
             <div className="relative">

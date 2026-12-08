@@ -49,14 +49,27 @@ function LiveBadge() {
   const { live, viewers, view } = useTrip();
   const others = viewers.filter((v) => v.userId !== view.me.userId);
   return (
-    <span className="flex items-center gap-1.5 text-xs font-bold" title={live === "live" ? "Changes sync instantly" : "Reconnecting…"}>
+    <span
+      className="flex items-center gap-1.5 text-xs font-bold"
+      title={live === "live" ? "Changes sync instantly" : "Reconnecting…"}
+    >
       <span
         className={cn(
           "size-2.5 rounded-full border-[1.5px] border-ink",
-          live === "live" ? "bg-pop-mint" : live === "connecting" ? "animate-pulse bg-pop-yellow" : "bg-pop-pink",
+          live === "live"
+            ? "bg-pop-mint"
+            : live === "connecting"
+              ? "animate-pulse bg-pop-yellow"
+              : "bg-pop-pink",
         )}
       />
-      {live === "live" ? (others.length ? `${others.length} other${others.length > 1 ? "s" : ""} here` : "Live") : live === "connecting" ? "Connecting" : "Offline"}
+      {live === "live"
+        ? others.length
+          ? `${others.length} other${others.length > 1 ? "s" : ""} here`
+          : "Live"
+        : live === "connecting"
+          ? "Connecting"
+          : "Offline"}
     </span>
   );
 }
@@ -70,10 +83,18 @@ function Presence() {
     .slice(0, 4);
   if (!people.length) return null;
   return (
-    <span className="flex items-center" aria-label={`Viewing now: ${people.map((p) => p!.displayName).join(", ")}`}>
+    <span
+      className="flex items-center"
+      aria-label={`Viewing now: ${people.map((p) => p!.displayName).join(", ")}`}
+    >
       {people.map((p, i) => (
         <span key={p!.id} className={cn("relative", i > 0 && "-ml-2")}>
-          <MemberAvatar name={p!.displayName} color={memberById.get(p!.id)?.color ?? 0} image={p!.image} size="xs" />
+          <MemberAvatar
+            name={p!.displayName}
+            color={memberById.get(p!.id)?.color ?? 0}
+            image={p!.image}
+            size="xs"
+          />
           <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-ink bg-pop-mint" />
         </span>
       ))}
@@ -90,21 +111,25 @@ export function TripShell({ children }: { children: React.ReactNode }) {
   const mobileTabs = [nav[0], nav[1], null, nav[2], nav[3]];
   // Pages from the "More" menu (no bottom-bar tab) go back to the trip, not out of it.
   const inMoreMenu = nav.slice(4).some(isActive);
-  const back = inMoreMenu ? { href: nav[0].href, label: "Back to trip" } : { href: "/trips", label: "All trips" };
+  const back = inMoreMenu
+    ? { href: nav[0].href, label: "Back to trip" }
+    : { href: "/trips", label: "All trips" };
 
   return (
     <div className="flex min-h-dvh">
       {/* Desktop sidebar */}
-      <aside className="scrollbar-none sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r-2 border-ink bg-cream px-5 py-6 lg:flex [@media(max-height:760px)]:gap-4 [@media(max-height:760px)]:py-4">
+      <aside className="sticky top-0 scrollbar-none hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r-2 border-ink bg-cream px-5 py-6 lg:flex [@media(max-height:760px)]:gap-4 [@media(max-height:760px)]:py-4">
         <Link href="/trips" className="rounded-xl">
           <Logo />
         </Link>
         <Link
           href="/trips"
-          className="press group flex items-center justify-between rounded-2xl border-2 border-ink bg-paper px-3.5 py-2.5 shadow-pop-sm"
+          className="group flex press items-center justify-between rounded-2xl border-2 border-ink bg-paper px-3.5 py-2.5 shadow-pop-sm"
         >
           <span className="min-w-0">
-            <span className="block text-[11px] font-semibold text-muted-foreground">Current trip</span>
+            <span className="block text-[11px] font-semibold text-muted-foreground">
+              Current trip
+            </span>
             <span className="block truncate font-extrabold">{trip.name}</span>
           </span>
           <ChevronLeft className="size-4 shrink-0 opacity-60 group-hover:-translate-x-0.5" />
@@ -116,7 +141,7 @@ export function TripShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               aria-current={isActive(item) ? "page" : undefined}
               className={cn(
-                "flex h-11 shrink-0 items-center [@media(max-height:760px)]:h-10 gap-3 rounded-2xl px-3.5 font-semibold transition-colors",
+                "flex h-11 shrink-0 items-center gap-3 rounded-2xl px-3.5 font-semibold transition-colors [@media(max-height:760px)]:h-10",
                 isActive(item) ? "bg-ink font-bold text-cream" : "hover:bg-muted",
               )}
             >
@@ -142,7 +167,13 @@ export function TripShell({ children }: { children: React.ReactNode }) {
               <div className="text-xs font-medium text-muted-foreground capitalize">{me.role}</div>
             </div>
             <form action={signOutAction}>
-              <Button type="submit" variant="ghost" size="icon-sm" aria-label="Sign out" title="Sign out">
+              <Button
+                type="submit"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Sign out"
+                title="Sign out"
+              >
                 <LogOut />
               </Button>
             </form>
@@ -212,7 +243,7 @@ export function TripShell({ children }: { children: React.ReactNode }) {
                 aria-label="Add expense"
                 disabled={isClosed}
                 onClick={() => openExpense()}
-                className="press -mt-7 flex size-15 items-center justify-center rounded-full border-2 border-ink bg-tangerine text-ink shadow-pop-sm disabled:opacity-40"
+                className="-mt-7 flex size-15 press items-center justify-center rounded-full border-2 border-ink bg-tangerine text-ink shadow-pop-sm disabled:opacity-40"
               >
                 <Plus className="size-7" strokeWidth={3} />
               </button>

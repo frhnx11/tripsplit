@@ -80,7 +80,10 @@ export function computeShares(expense: LedgerExpense, allMembers: LedgerMember[]
 
   switch (splitType) {
     case "equal": {
-      const parts = allocate(amount, participants.map(() => 1));
+      const parts = allocate(
+        amount,
+        participants.map(() => 1),
+      );
       participants.forEach((id, i) => shares.set(id, parts[i]));
       break;
     }
@@ -105,7 +108,8 @@ export function computeShares(expense: LedgerExpense, allMembers: LedgerMember[]
     case "shares": {
       const weights = participants.map((id) => {
         const v = valueOf.get(id) ?? 1;
-        if (!Number.isFinite(v) || v < 0) throw new SplitError("Shares must be positive", "invalid_value");
+        if (!Number.isFinite(v) || v < 0)
+          throw new SplitError("Shares must be positive", "invalid_value");
         return v;
       });
       if (weights.every((w) => w === 0)) {

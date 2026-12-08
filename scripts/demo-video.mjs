@@ -5,8 +5,11 @@ import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 
-const [out = "docs/demo/tripsplit-demo.webm", base = "http://localhost:3000", ffmpegPath = "ffmpeg"] =
-  process.argv.slice(2);
+const [
+  out = "docs/demo/tripsplit-demo.webm",
+  base = "http://localhost:3000",
+  ffmpegPath = "ffmpeg",
+] = process.argv.slice(2);
 const W = 1280;
 const H = 720;
 const FPS = 25;
@@ -57,18 +60,50 @@ const send = (method, params = {}) =>
     ws.send(JSON.stringify({ id: n, method, params }));
   });
 const js = async (expression) =>
-  (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result.value;
+  (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result
+    .value;
 
 await send("Page.enable");
 await send("Runtime.enable");
-await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+await send("Emulation.setDeviceMetricsOverride", {
+  width: W,
+  height: H,
+  deviceScaleFactor: 1,
+  mobile: false,
+});
 
 // ffmpeg reads MJPEG frames at a fixed rate; we feed the latest screencast frame every tick.
-const ffmpeg = spawn(ffmpegPath, [
-  "-y", "-f", "image2pipe", "-r", String(FPS), "-c:v", "mjpeg", "-i", "pipe:0",
-  "-an", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-deadline", "realtime", "-cpu-used", "8",
-  "-row-mt", "1", "-pix_fmt", "yuv420p", out,
-], { stdio: ["pipe", "ignore", "inherit"] });
+const ffmpeg = spawn(
+  ffmpegPath,
+  [
+    "-y",
+    "-f",
+    "image2pipe",
+    "-r",
+    String(FPS),
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-an",
+    "-c:v",
+    "libvpx-vp9",
+    "-b:v",
+    "0",
+    "-crf",
+    "36",
+    "-deadline",
+    "realtime",
+    "-cpu-used",
+    "8",
+    "-row-mt",
+    "1",
+    "-pix_fmt",
+    "yuv420p",
+    out,
+  ],
+  { stdio: ["pipe", "ignore", "inherit"] },
+);
 let recording = false;
 const ticker = setInterval(() => {
   if (recording && lastFrame) ffmpeg.stdin.write(lastFrame);
@@ -111,11 +146,22 @@ async function typeInto(id, value) {
   await sleep(700);
 }
 async function key(k, code) {
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: code === "Home" ? 36 : 39 });
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown",
+    key: k,
+    code,
+    windowsVirtualKeyCode: code === "Home" ? 36 : 39,
+  });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code });
 }
 
-await send("Page.startScreencast", { format: "jpeg", quality: 80, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+await send("Page.startScreencast", {
+  format: "jpeg",
+  quality: 80,
+  maxWidth: W,
+  maxHeight: H,
+  everyNthFrame: 1,
+});
 
 // 1. Landing
 await go(`${base}/`, 2000);
@@ -152,25 +198,41 @@ await sleep(3000);
 // 4. Add an expense
 await go(`${base}${trip}`, 2500);
 await caption("Add an expense in a few taps — split automatically among everyone there that day");
-await click(`[...document.querySelectorAll('button')].find(b => /Add expense/.test(b.textContent) && b.getClientRects().length)`, 1500);
+await click(
+  `[...document.querySelectorAll('button')].find(b => /Add expense/.test(b.textContent) && b.getClientRects().length)`,
+  1500,
+);
 await typeInto("amount", "1000");
 await typeInto("title", "Ice cream at Fateh Sagar");
 await js(`document.getElementById('title').blur()`);
 await sleep(800);
-await js(`document.querySelector('[role=dialog] [class*=overflow-y-auto]')?.scrollTo({ top: 600, behavior: 'smooth' })`);
+await js(
+  `document.querySelector('[role=dialog] [class*=overflow-y-auto]')?.scrollTo({ top: 600, behavior: 'smooth' })`,
+);
 await caption("Exact preview: ₹1,000 ÷ 3 = 333.34 + 333.33 + 333.33 — always adds up");
 await sleep(4000);
-await click(`[...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent.trim() === 'Add expense')`, 2500);
+await click(
+  `[...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent.trim() === 'Add expense')`,
+  2500,
+);
 
 // 5. Balances + why
 await go(`${base}${trip}/balances`, 3000);
 await caption("Running balances and the fewest payments that settle everyone");
 await sleep(4000);
-await click(`[...document.querySelectorAll('button')].find(b => /^Neha: .*Show why/.test(b.getAttribute('aria-label') || ''))`, 1500);
+await click(
+  `[...document.querySelectorAll('button')].find(b => /^Neha: .*Show why/.test(b.getAttribute('aria-label') || ''))`,
+  1500,
+);
 await caption("“Why?” — Neha joined on Day 4, so she isn't charged for Days 1–3");
 await sleep(5000);
 await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
-await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+await send("Input.dispatchKeyEvent", {
+  type: "keyDown",
+  key: "Escape",
+  code: "Escape",
+  windowsVirtualKeyCode: 27,
+});
 await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape" });
 await sleep(1000);
 await js(`document.querySelector('input[type=range]')?.focus()`);
@@ -184,21 +246,31 @@ for (let i = 0; i < 6; i++) {
 
 // 6. People
 await go(`${base}${trip}/people`, 3000);
-await caption("Join any time with a link or code; mark people as left — the timeline shows who shared which days");
+await caption(
+  "Join any time with a link or code; mark people as left — the timeline shows who shared which days",
+);
 await sleep(5000);
 
 // 7. Close the trip → report
 await go(`${base}${trip}/summary`, 3000);
 await caption("The admin closes the trip to lock it and produce the final report");
 await sleep(2500);
-await click(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Close trip')`, 1500);
-await click(`[...document.querySelectorAll('[role=alertdialog] button, [role=dialog] button')].find(b => b.textContent.trim() === 'Close trip')`, 3000);
+await click(
+  `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Close trip')`,
+  1500,
+);
+await click(
+  `[...document.querySelectorAll('[role=alertdialog] button, [role=dialog] button')].find(b => b.textContent.trim() === 'Close trip')`,
+  3000,
+);
 await caption("Totals, per-person spend, category and day-by-day charts, paid vs consumed");
 await scrollTo(600, 3500);
 await scrollTo(1300, 3500);
 await scrollTo(2100, 3500);
 await js(`window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })`);
-await caption("…and a minimised settlement plan. Pay by UPI, export CSV or save the report as PDF.");
+await caption(
+  "…and a minimised settlement plan. Pay by UPI, export CSV or save the report as PDF.",
+);
 await sleep(5000);
 
 recording = false;

@@ -16,8 +16,8 @@ export default function OfflinePage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-extrabold tracking-tight">You&apos;re offline</h1>
         <p className="font-semibold text-muted-foreground">
-          TripSplit needs a connection so everyone sees the same balances. Your trip is safe — reconnect and
-          pick up where you left off.
+          TripSplit needs a connection so everyone sees the same balances. Your trip is safe —
+          reconnect and pick up where you left off.
         </p>
       </div>
       <ReloadButton />

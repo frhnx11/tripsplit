@@ -14,7 +14,12 @@ const optionalInstant = z
   .string()
   .trim()
   .transform((v) => (v === "" ? null : v))
-  .pipe(z.iso.datetime({ offset: true }).or(z.iso.datetime({ local: true })).nullable())
+  .pipe(
+    z.iso
+      .datetime({ offset: true })
+      .or(z.iso.datetime({ local: true }))
+      .nullable(),
+  )
   .nullable()
   .optional();
 
@@ -58,10 +63,22 @@ export const stopFieldsSchema = z.object({
   name: z.string().trim().min(1, "Name this stop").max(80),
   arriveAt: optionalInstant,
   departAt: optionalInstant,
-  stayMinutes: z.number().int().min(0).max(60 * 24 * 60).nullable().optional(),
+  stayMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(60 * 24 * 60)
+    .nullable()
+    .optional(),
   notes: optionalText(1000),
   modeFromPrev: z.enum(TRAVEL_MODES).nullable().optional(),
-  legMinutes: z.number().int().min(0).max(60 * 24 * 7).nullable().optional(),
+  legMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(60 * 24 * 7)
+    .nullable()
+    .optional(),
   legNotes: optionalText(300),
   lat: z.number().min(-90).max(90).nullable().optional(),
   lng: z.number().min(-180).max(180).nullable().optional(),

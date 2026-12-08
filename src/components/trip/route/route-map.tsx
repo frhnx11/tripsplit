@@ -28,7 +28,8 @@ export function RouteMap({ stops, className }: { stops: StopView[]; className?: 
       {missing.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
           <span className="flex-1">
-            {missing.map((s) => s.name).join(", ")} {missing.length === 1 ? "isn't" : "aren't"} on the map yet.
+            {missing.map((s) => s.name).join(", ")} {missing.length === 1 ? "isn't" : "aren't"} on
+            the map yet.
           </span>
           {!isClosed && (
             <Button
@@ -40,7 +41,9 @@ export function RouteMap({ stops, className }: { stops: StopView[]; className?: 
                   const res = await locateStops({ tripId: trip.id });
                   if (!res.ok) toast.error(res.error);
                   else if (res.data.found === 0)
-                    toast.error("Couldn't find those places. Try a more specific name, like “Ajmer, Rajasthan”.");
+                    toast.error(
+                      "Couldn't find those places. Try a more specific name, like “Ajmer, Rajasthan”.",
+                    );
                 })
               }
             >

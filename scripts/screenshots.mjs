@@ -49,7 +49,8 @@ const send = (method, params = {}) =>
     ws.send(JSON.stringify({ id: n, method, params }));
   });
 const evaluate = async (expression) =>
-  (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result.value;
+  (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result
+    .value;
 const loaded = () =>
   new Promise((resolve) => {
     const l = (m) => {
@@ -66,8 +67,19 @@ await send("Runtime.enable");
 
 async function size(kind) {
   if (kind === "phone")
-    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  else await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+  else
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
 }
 async function go(url, wait = 2500) {
   const done = loaded();
@@ -127,7 +139,9 @@ for (const [name, path] of pages) {
 // Expense sheet on a phone.
 await size("phone");
 await go(`${base}${tripPath}`);
-await evaluate(`[...document.querySelectorAll('button')].find(b => /Add expense/.test((b.getAttribute('aria-label')||'') + b.textContent) && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')?.click()`);
+await evaluate(
+  `[...document.querySelectorAll('button')].find(b => /Add expense/.test((b.getAttribute('aria-label')||'') + b.textContent) && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')?.click()`,
+);
 await sleep(1200);
 await send("Page.captureScreenshot", { format: "png" }).then(({ data }) =>
   writeFileSync(join(outDir, "add-expense-phone.png"), Buffer.from(data, "base64")),
@@ -137,5 +151,7 @@ console.log("saved add-expense-phone");
 ws.close();
 chrome.kill();
 await sleep(1000);
-try { rmSync(profile, { recursive: true, force: true }); } catch {}
+try {
+  rmSync(profile, { recursive: true, force: true });
+} catch {}
 process.exit(0);

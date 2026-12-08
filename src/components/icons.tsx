@@ -30,7 +30,10 @@ const MODE_ICON = {
   other: CircleHelp,
 } satisfies Record<TravelMode, unknown>;
 
-export function ModeIcon({ mode, ...props }: { mode: TravelMode | null } & Omit<LucideProps, "mode">) {
+export function ModeIcon({
+  mode,
+  ...props
+}: { mode: TravelMode | null } & Omit<LucideProps, "mode">) {
   const Icon = mode ? MODE_ICON[mode] : CircleHelp;
   return <Icon strokeWidth={2.2} aria-hidden {...props} />;
 }

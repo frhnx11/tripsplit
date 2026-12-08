@@ -4,6 +4,7 @@ This log records what's done, how it was verified, the decisions taken, and what
 Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 
 ## Needs you
+
 - **Submit** the live URL https://tripsplit-app.azurewebsites.net and the repository https://github.com/frhnx11/tripsplit (public since 8 Dec).
 - Done 8 Dec: Google OAuth for the live site (origin, redirect URI, home page, privacy link; app published "In production"; Google sign-in worked on the live site).
 - **`GEMINI_API_KEY`** in `.env.local` is no longer used and can be deleted.
@@ -11,6 +12,7 @@ Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 - **Local `.env.local` now points at Neon** (the same database as the live site). The old local Postgres address is in `../tripsplit-secrets/env.local.backup-before-neon`.
 
 ## Decisions
+
 - **Free hosting (8 Dec, later):** the owner didn't want to pay ~US$30 a month. The database moved to Neon's free Postgres (project `tripsplit`, Singapore, PG 18) and the plan to Free F1; the Azure database was deleted.
   - Pooled address for the app (prepared statements off), direct address for migrations; idle connections close after 20 s so Neon scales to zero.
   - LISTEN/NOTIFY is now opt-in (`REALTIME_FANOUT=postgres`): an always-open listener would keep Neon awake and use up its free compute. One instance doesn't need it.
@@ -29,7 +31,7 @@ Times are IST, 8 Dec 2026. The deadline is 18:00 today.
   - An empty answer for an unknown place is cached and shown honestly instead of retried.
 - **Join/leave rule:** a person shares costs from their join day through their last day, both inclusive. Days are calendar days in the trip's time zone (default Asia/Kolkata).
 - **"Auto" participants:**
-  - An expense split equally with no custom selection is shared by *everyone on the trip that day*.
+  - An expense split equally with no custom selection is shared by _everyone on the trip that day_.
   - This is worked out when balances are computed, so fixing a join or leave date later re-splits automatically.
 - **Admin override:** only an admin can include someone in an expense dated outside their active days.
 - **Expense dates:** an expense must fall on a trip day, since the day decides who shares it.
@@ -52,17 +54,21 @@ Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 ## Done and verified
 
 ### Foundation
+
 - **Stack:** Next.js 16, TypeScript, Tailwind v4, shadcn/Base UI, Drizzle + Postgres, Auth.js v5 (Google + guest).
 - **Money engine:** unit tests cover every §5 case and the §9 numbers.
 - **Server actions** for trips, people, stops, expenses and payments; activity log; live events.
 
 ### Screens
+
 - Landing, sign-in, `/privacy`, `/offline`, trips list, new trip, join.
 - Trip pages: overview, route, expenses, balances, insights/report, people, settings.
 - Each page has loading and error states.
 
 ### Verified in the browser
+
 Two sessions were used, `localhost` and `127.0.0.1`, as different people.
+
 - **All of §4:** create, invite, join, leave, roles, live sync, route editing, expenses, live balances, close and report.
 - **All §5 edge cases:**
   - 5.1/5.2 late joiner and early leaver
@@ -99,19 +105,24 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
 - **After the move to F1 + Neon (8 Dec):** migrations applied to Neon; 43 tests and the build pass; locally and live, the demo opened (balance ₹8,978.33), a second guest claimed Riya's spot and saw "1 other here", and an idea Aman added to the notes appeared on Riya's open page. AI ideas for the five demo stops were fetched again into Neon (≈ 11–13 s each) and open from the cache in 0.5 s.
 
 ### Docs
+
 - `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
 - `docs/REQUIREMENTS.md`: every line is ☑ except the owner-excluded items.
 - Demo video (PDF §8.3): the `tripsplit-demo.webm` release asset (moved out of the repository on 8 Dec to stay under the 10 MB limit), 90 seconds, captioned, recorded from the production build by `scripts/demo-video.mjs`. Sampled frames reviewed by eye.
 
 ### Commits
+
 Local only, never pushed. The secrets scan of the tree and the full history is clean.
 
 ## Final summary
+
 Every requirement in `docs/REQUIREMENTS.md` is built and verified, and the app is live at https://tripsplit-app.azurewebsites.net with every §5 case re-checked there. The code is public at https://github.com/frhnx11/tripsplit. The AI stop ideas (§9 step 8) were added on 8 Dec with the owner. The optional demo video is done. Checks at the final commit:
+
 - `npm run typecheck`, `npm run lint` and `npm test` (43 passing) are clean.
 - `npm run build` succeeds, and the production server was run and clicked through.
 
 Fixes made in the last pass:
+
 - Expense and trip dates are kept consistent.
 - Server-side geocoding is biased toward the trip and sanity-checked.
 - Clearer wording on the People page and on expense rows.

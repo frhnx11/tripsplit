@@ -1,4 +1,13 @@
-export const TRAVEL_MODES = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "other"] as const;
+export const TRAVEL_MODES = [
+  "car",
+  "bus",
+  "train",
+  "flight",
+  "bike",
+  "walk",
+  "ferry",
+  "other",
+] as const;
 export type TravelMode = (typeof TRAVEL_MODES)[number];
 
 export const TRAVEL_MODE_LABEL: Record<TravelMode, string> = {

@@ -15,7 +15,8 @@ interface Party {
 function greedy(parties: Party[]): Transfer[] {
   const creditors = parties.filter((p) => p.net > 0).map((p) => ({ ...p }));
   const debtors = parties.filter((p) => p.net < 0).map((p) => ({ id: p.id, net: -p.net }));
-  const sortDesc = (a: Party, b: Party) => (b.net === a.net ? a.id.localeCompare(b.id) : b.net - a.net);
+  const sortDesc = (a: Party, b: Party) =>
+    b.net === a.net ? a.id.localeCompare(b.id) : b.net - a.net;
 
   const transfers: Transfer[] = [];
   creditors.sort(sortDesc);

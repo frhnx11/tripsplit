@@ -29,7 +29,9 @@ export function SummaryView() {
   const name = (id: string) => (
     <>
       {memberById.get(id)?.displayName ?? "Someone"}
-      {id === me.id && <span className="font-semibold text-muted-foreground print:hidden"> (you)</span>}
+      {id === me.id && (
+        <span className="font-semibold text-muted-foreground print:hidden"> (you)</span>
+      )}
     </>
   );
   const activeDays = a.byDay.filter((d) => d.amount > 0).length;
@@ -82,13 +84,22 @@ export function SummaryView() {
       ) : (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Total trip cost" value={money(a.total)} hint={pluralise(view.expenses.length, "expense")} className="bg-pop-yellow" />
+            <StatTile
+              label="Total trip cost"
+              value={money(a.total)}
+              hint={pluralise(view.expenses.length, "expense")}
+              className="bg-pop-yellow"
+            />
             <StatTile
               label="Per person (average)"
               value={money(Math.round(a.total / Math.max(1, view.members.length)))}
               hint={`across ${pluralise(view.members.length, "person", "people")}`}
             />
-            <StatTile label="Per day (average)" value={money(Math.round(a.total / Math.max(1, activeDays)))} hint={`${pluralise(activeDays, "day")} with spending`} />
+            <StatTile
+              label="Per day (average)"
+              value={money(Math.round(a.total / Math.max(1, activeDays)))}
+              hint={`${pluralise(activeDays, "day")} with spending`}
+            />
             <StatTile
               label="Biggest expense"
               value={a.biggestExpense ? money(a.biggestExpense.amount) : "—"}
@@ -96,26 +107,37 @@ export function SummaryView() {
             />
           </div>
 
-          <ChartCard title="Per-person spend" subtitle="What each person consumed (their share), what they paid, and where they stand.">
+          <ChartCard
+            title="Per-person spend"
+            subtitle="What each person consumed (their share), what they paid, and where they stand."
+          >
             <ul className="flex flex-col divide-y-2 divide-hairline">
               {a.perPerson.map((p) => {
                 const m = memberById.get(p.memberId)!;
                 return (
-                  <li key={p.memberId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                  <li
+                    key={p.memberId}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5"
+                  >
                     <MemberAvatar name={m.displayName} color={m.color} image={m.image} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold">{m.displayName}</span>
                       <span className="block text-xs font-semibold text-muted-foreground">
                         {[
                           m.activeFrom > trip.startDate && `joined ${day(m.activeFrom)}`,
-                          m.activeUntil && m.activeUntil < trip.endDate && `left after ${day(m.activeUntil)}`,
+                          m.activeUntil &&
+                            m.activeUntil < trip.endDate &&
+                            `left after ${day(m.activeUntil)}`,
                         ]
                           .filter(Boolean)
                           .join(" · ") || "whole trip"}
                       </span>
                     </span>
                     <span className="text-right text-xs font-semibold text-muted-foreground">
-                      spent <span className="money text-base font-extrabold text-ink">{money(p.share)}</span>
+                      spent{" "}
+                      <span className="text-base font-extrabold money text-ink">
+                        {money(p.share)}
+                      </span>
                       <span className="block">paid {money(p.paid)}</span>
                     </span>
                   </li>
@@ -140,12 +162,18 @@ export function SummaryView() {
             <ChartCard title="By category" subtitle="Where the money went.">
               <CategoryDonut data={a.byCategory} total={a.total} />
             </ChartCard>
-            <ChartCard title="Paid vs consumed" subtitle="Blue: paid for the group. Orange: their own share.">
+            <ChartCard
+              title="Paid vs consumed"
+              subtitle="Blue: paid for the group. Orange: their own share."
+            >
               <PaidVsConsumed data={a.perPerson} />
             </ChartCard>
           </div>
 
-          <ChartCard title="Day by day" subtitle="Spending per trip day, split by category. Bookings count on the day they're dated.">
+          <ChartCard
+            title="Day by day"
+            subtitle="Spending per trip day, split by category. Bookings count on the day they're dated."
+          >
             <DayTrend data={a.byDay} />
           </ChartCard>
 
@@ -167,11 +195,14 @@ export function SummaryView() {
             ) : (
               <ol className="flex flex-col gap-2">
                 {a.transfers.map((t) => (
-                  <li key={`${t.fromId}-${t.toId}`} className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5">
+                  <li
+                    key={`${t.fromId}-${t.toId}`}
+                    className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5"
+                  >
                     <span className="flex-1 font-bold">
                       {name(t.fromId)} pays {name(t.toId)}
                     </span>
-                    <span className="money text-lg font-extrabold">{money(t.amountMinor)}</span>
+                    <span className="text-lg font-extrabold money">{money(t.amountMinor)}</span>
                   </li>
                 ))}
               </ol>
@@ -198,7 +229,9 @@ export function SummaryView() {
             toast.error(res.error);
             return false;
           }
-          toast.success(confirm === "close" ? "Trip closed — here's the final report" : "Trip reopened");
+          toast.success(
+            confirm === "close" ? "Trip closed — here's the final report" : "Trip reopened",
+          );
         }}
       >
         {confirm === "close"

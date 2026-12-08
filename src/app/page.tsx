@@ -62,11 +62,16 @@ function HeroCard() {
     <div className="relative mx-auto w-full max-w-sm" aria-hidden>
       <div className="rotate-2 rounded-[28px] border-2 border-ink bg-cobalt p-5 text-white shadow-pop-lg">
         <div className="flex items-center justify-between text-sm font-bold text-white/80">
-          Your balance <span className="rounded-full border-2 border-ink bg-pop-yellow px-2 py-0.5 text-xs text-ink">Day 4 of 6</span>
+          Your balance{" "}
+          <span className="rounded-full border-2 border-ink bg-pop-yellow px-2 py-0.5 text-xs text-ink">
+            Day 4 of 6
+          </span>
         </div>
         <div className="mt-2 font-bold">You get back</div>
-        <div className="money text-5xl font-extrabold tracking-tight">₹4,900</div>
-        <div className="mt-2 text-sm font-semibold text-white/80">Karan pays you ₹2,900 · Riya pays you ₹1,700</div>
+        <div className="text-5xl font-extrabold money tracking-tight">₹4,900</div>
+        <div className="mt-2 text-sm font-semibold text-white/80">
+          Karan pays you ₹2,900 · Riya pays you ₹1,700
+        </div>
       </div>
       <div className="-mt-3 ml-6 -rotate-2 rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop">
         <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
@@ -74,14 +79,22 @@ function HeroCard() {
           <TrainFront className="size-4" />
           <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5">Jaipur</span>
           <CarTaxiFront className="size-4" />
-          <span className="rounded-full border-2 border-dashed border-ink bg-pop-yellow px-2.5 py-0.5">+ Ajmer</span>
+          <span className="rounded-full border-2 border-dashed border-ink bg-pop-yellow px-2.5 py-0.5">
+            + Ajmer
+          </span>
           <CarTaxiFront className="size-4" />
           <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5">Pushkar</span>
           <Bus className="size-4" />
-          <span className="rounded-full border-2 border-ink bg-tangerine px-2.5 py-0.5">Udaipur</span>
+          <span className="rounded-full border-2 border-ink bg-tangerine px-2.5 py-0.5">
+            Udaipur
+          </span>
         </div>
       </div>
-      <Badge variant="pink" tilt="right" className="absolute -top-3 -left-2 h-7 px-3 text-sm shadow-pop-xs">
+      <Badge
+        variant="pink"
+        tilt="right"
+        className="absolute -top-3 -left-2 h-7 px-3 text-sm shadow-pop-xs"
+      >
         Neha joined Day 4
       </Badge>
     </div>
@@ -109,8 +122,9 @@ export default async function Home() {
               <span className="text-cobalt">Settle fair.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg font-semibold text-muted-foreground">
-              TripSplit is a shared planner for multi-stop group trips. Add stops and travel modes together, log costs
-              as they happen, and get a fair settlement — even when friends join late or leave early.
+              TripSplit is a shared planner for multi-stop group trips. Add stops and travel modes
+              together, log costs as they happen, and get a fair settlement — even when friends join
+              late or leave early.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <form action={startDemo}>
@@ -118,7 +132,11 @@ export default async function Home() {
                   <Sparkles /> Try the demo trip
                 </Button>
               </form>
-              <Button size="lg" variant="outline" render={<Link href="/signin?callbackUrl=/trips/new" />}>
+              <Button
+                size="lg"
+                variant="outline"
+                render={<Link href="/signin?callbackUrl=/trips/new" />}
+              >
                 Plan your own <ArrowRight />
               </Button>
             </div>
@@ -131,11 +149,18 @@ export default async function Home() {
 
         <section className="border-y-2 border-ink bg-paper py-14">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Built for how trips actually go</h2>
+            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Built for how trips actually go
+            </h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((f) => (
-                <li key={f.title} className="rounded-3xl border-2 border-ink bg-cream p-5 shadow-pop-sm">
-                  <span className={`mb-3 flex size-11 items-center justify-center rounded-2xl border-2 border-ink ${f.color}`}>
+                <li
+                  key={f.title}
+                  className="rounded-3xl border-2 border-ink bg-cream p-5 shadow-pop-sm"
+                >
+                  <span
+                    className={`mb-3 flex size-11 items-center justify-center rounded-2xl border-2 border-ink ${f.color}`}
+                  >
                     <f.icon className="size-5" strokeWidth={2.4} />
                   </span>
                   <h3 className="text-lg font-extrabold">{f.title}</h3>
@@ -150,7 +175,9 @@ export default async function Home() {
           <div className="flex flex-col items-start gap-5 rounded-[28px] border-2 border-ink bg-tangerine p-6 shadow-pop-lg sm:flex-row sm:items-center sm:justify-between sm:p-10">
             <div>
               <h2 className="text-3xl font-extrabold tracking-tight">Going somewhere soon?</h2>
-              <p className="mt-1 font-semibold">Create a trip in under a minute and share the link with your group.</p>
+              <p className="mt-1 font-semibold">
+                Create a trip in under a minute and share the link with your group.
+              </p>
             </div>
             <Button size="lg" variant="ink" render={<Link href="/signin?callbackUrl=/trips/new" />}>
               Start planning <ArrowRight />
@@ -160,7 +187,9 @@ export default async function Home() {
       </main>
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pb-10 text-sm font-semibold text-muted-foreground sm:px-6">
         <span>TripSplit — built for the GDG IIT Patna × Hack2Skill hackathon.</span>
-        <Link href="/privacy" className="underline">Privacy</Link>
+        <Link href="/privacy" className="underline">
+          Privacy
+        </Link>
       </footer>
     </>
   );

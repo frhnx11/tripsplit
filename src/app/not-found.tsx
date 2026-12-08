@@ -11,7 +11,8 @@ export default function NotFound() {
         title="Off the map"
         action={<Button render={<Link href="/trips" />}>Go to your trips</Button>}
       >
-        This page doesn&apos;t exist, or it&apos;s a trip you&apos;re not part of. Ask the group for an invite link.
+        This page doesn&apos;t exist, or it&apos;s a trip you&apos;re not part of. Ask the group for
+        an invite link.
       </EmptyState>
     </main>
   );

@@ -30,7 +30,9 @@ export function DemoLauncher({ fresh }: { fresh: boolean }) {
   if (error) {
     return (
       <div className="flex flex-col gap-3">
-        <p role="alert" className="font-bold text-destructive">{error}</p>
+        <p role="alert" className="font-bold text-destructive">
+          {error}
+        </p>
         <Button onClick={() => launch(fresh)}>Try again</Button>
       </div>
     );

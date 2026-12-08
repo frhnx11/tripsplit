@@ -37,7 +37,11 @@ export function BalanceBreakdown({
     if (!memberId) return [];
     return view.expenses
       .filter((e) => computed.shares.has(e.id))
-      .sort((a, b) => (a.spentOn === b.spentOn ? a.createdAt.localeCompare(b.createdAt) : a.spentOn.localeCompare(b.spentOn)))
+      .sort((a, b) =>
+        a.spentOn === b.spentOn
+          ? a.createdAt.localeCompare(b.createdAt)
+          : a.spentOn.localeCompare(b.spentOn),
+      )
       .map((e) => {
         const r = computed.shares.get(e.id)!;
         const share = r.shares.get(memberId) ?? 0;
@@ -49,7 +53,9 @@ export function BalanceBreakdown({
   }, [view.expenses, computed, memberId]);
 
   const payments = memberId
-    ? view.settlements.filter((s) => (s.fromId === memberId || s.toId === memberId) && (!asOf || s.paidOn <= asOf))
+    ? view.settlements.filter(
+        (s) => (s.fromId === memberId || s.toId === memberId) && (!asOf || s.paidOn <= asOf),
+      )
     : [];
 
   if (!member || !balance) return null;
@@ -69,7 +75,9 @@ export function BalanceBreakdown({
             } ${money(Math.abs(balance.net))}`
       }
       description={
-        asOf ? `As of the end of ${day(asOf)} — every expense and payment up to then.` : "Every expense and payment that adds up to this balance."
+        asOf
+          ? `As of the end of ${day(asOf)} — every expense and payment up to then.`
+          : "Every expense and payment that adds up to this balance."
       }
     >
       <div className="flex flex-col gap-4">
@@ -82,16 +90,23 @@ export function BalanceBreakdown({
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border-2 border-ink bg-paper p-3">
               <div className="text-[11px] font-bold text-muted-foreground">{s.label}</div>
-              <div className="money text-lg font-extrabold">{money(s.value, { sign: s.value !== 0 })}</div>
+              <div className="text-lg font-extrabold money">
+                {money(s.value, { sign: s.value !== 0 })}
+              </div>
             </div>
           ))}
         </div>
         <div className="flex items-center justify-between rounded-2xl border-2 border-ink bg-ink px-4 py-3 text-cream">
           <span className="flex items-center gap-2 font-bold">
-            <MemberAvatar name={member.displayName} color={member.color} image={member.image} size="sm" />
+            <MemberAvatar
+              name={member.displayName}
+              color={member.color}
+              image={member.image}
+              size="sm"
+            />
             Net balance
           </span>
-          <span className="money text-xl font-extrabold">{money(balance.net, { sign: true })}</span>
+          <span className="text-xl font-extrabold money">{money(balance.net, { sign: true })}</span>
         </div>
 
         <ul className="flex flex-col divide-y-2 divide-hairline rounded-2xl border-2 border-ink bg-paper px-3">
@@ -102,9 +117,14 @@ export function BalanceBreakdown({
           )}
           {lines.map(({ e, share, paid, excluded, effect }) => (
             <li key={e.id} className="flex items-center gap-3 py-2.5">
-              <CategoryTile category={e.category} className={cn("size-9", excluded && "opacity-50")} />
+              <CategoryTile
+                category={e.category}
+                className={cn("size-9", excluded && "opacity-50")}
+              />
               <div className="min-w-0 flex-1">
-                <div className={cn("truncate font-bold", excluded && "text-muted-foreground")}>{e.title}</div>
+                <div className={cn("truncate font-bold", excluded && "text-muted-foreground")}>
+                  {e.title}
+                </div>
                 <div className="text-xs font-semibold text-muted-foreground">
                   {day(e.spentOn)} · {money(e.amountMinor)} total
                   {paid > 0 && ` · paid it`}
@@ -122,7 +142,7 @@ export function BalanceBreakdown({
               </div>
               <span
                 className={cn(
-                  "money shrink-0 text-right font-extrabold",
+                  "shrink-0 text-right font-extrabold money",
                   effect > 0 && "text-[#0b6b47]",
                   effect < 0 && "text-[#a8173f]",
                   effect === 0 && "text-muted-foreground",
@@ -138,15 +158,26 @@ export function BalanceBreakdown({
             return (
               <li key={p.id} className="flex items-center gap-3 py-2.5">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-pop-mint">
-                  {sent ? <ArrowUpRight className="size-5" /> : <ArrowDownLeft className="size-5" />}
+                  {sent ? (
+                    <ArrowUpRight className="size-5" />
+                  ) : (
+                    <ArrowDownLeft className="size-5" />
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold">
                     {sent ? `Paid ${other?.displayName}` : `Received from ${other?.displayName}`}
                   </div>
-                  <div className="text-xs font-semibold text-muted-foreground">{day(p.paidOn)} · settle-up payment</div>
+                  <div className="text-xs font-semibold text-muted-foreground">
+                    {day(p.paidOn)} · settle-up payment
+                  </div>
                 </div>
-                <span className={cn("money shrink-0 font-extrabold", sent ? "text-[#0b6b47]" : "text-[#a8173f]")}>
+                <span
+                  className={cn(
+                    "shrink-0 font-extrabold money",
+                    sent ? "text-[#0b6b47]" : "text-[#a8173f]",
+                  )}
+                >
                   {money(sent ? p.amountMinor : -p.amountMinor, { sign: true })}
                 </span>
               </li>
@@ -154,8 +185,8 @@ export function BalanceBreakdown({
           })}
         </ul>
         <p className="text-xs font-medium text-muted-foreground">
-          Net = paid − share + payments sent − payments received. Shares are split to the paisa, and any odd
-          paisa goes to people in join order, so totals always match exactly.
+          Net = paid − share + payments sent − payments received. Shares are split to the paisa, and
+          any odd paisa goes to people in join order, so totals always match exactly.
         </p>
       </div>
     </ResponsiveSheet>

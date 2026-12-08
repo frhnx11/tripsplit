@@ -24,7 +24,9 @@ export default async function TripsPage() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-4xl font-extrabold tracking-tight">Your trips</h1>
-            <p className="mt-1 font-semibold text-muted-foreground">Hi {user.name.split(" ")[0]} — where to next?</p>
+            <p className="mt-1 font-semibold text-muted-foreground">
+              Hi {user.name.split(" ")[0]} — where to next?
+            </p>
           </div>
           <Button size="lg" render={<Link href="/trips/new" />}>
             <Plus strokeWidth={2.8} /> New trip
@@ -48,7 +50,8 @@ export default async function TripsPage() {
                   </div>
                 }
               >
-                Create a trip and invite your group with a link — or open the pre-filled Rajasthan demo to look around.
+                Create a trip and invite your group with a link — or open the pre-filled Rajasthan
+                demo to look around.
               </EmptyState>
             ) : (
               <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -56,14 +59,18 @@ export default async function TripsPage() {
                   <li key={t.id}>
                     <Link
                       href={`/t/${t.id}`}
-                      className="press flex h-full flex-col gap-3 rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm"
+                      className="flex h-full press flex-col gap-3 rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="text-xl leading-tight font-extrabold">{t.name}</h2>
                         {t.status === "closed" ? (
-                          <Badge variant="ink"><Lock /> Closed</Badge>
+                          <Badge variant="ink">
+                            <Lock /> Closed
+                          </Badge>
                         ) : t.isDemo ? (
-                          <Badge variant="yellow" tilt="right">Demo</Badge>
+                          <Badge variant="yellow" tilt="right">
+                            Demo
+                          </Badge>
                         ) : null}
                       </div>
                       <p className="text-sm font-semibold text-muted-foreground">
@@ -71,8 +78,13 @@ export default async function TripsPage() {
                       </p>
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
                         <span className="flex items-center gap-3 text-muted-foreground">
-                          <span className="inline-flex items-center gap-1"><CalendarDays className="size-4" /> {formatDateRange(t.startDate, t.endDate)}</span>
-                          <span className="inline-flex items-center gap-1"><Users className="size-4" /> {t.memberCount}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarDays className="size-4" />{" "}
+                            {formatDateRange(t.startDate, t.endDate)}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="size-4" /> {t.memberCount}
+                          </span>
                         </span>
                         <span
                           className={`rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-extrabold ${
@@ -89,7 +101,9 @@ export default async function TripsPage() {
                         </span>
                       </div>
                       <p className="text-xs font-semibold text-muted-foreground">
-                        {formatMoney(t.totalSpend, t.currency)} spent · {pluralise(t.memberCount, "person", "people")} · you&apos;re {t.role === "admin" ? "an admin" : "a member"}
+                        {formatMoney(t.totalSpend, t.currency)} spent ·{" "}
+                        {pluralise(t.memberCount, "person", "people")} · you&apos;re{" "}
+                        {t.role === "admin" ? "an admin" : "a member"}
                       </p>
                     </Link>
                   </li>
@@ -107,7 +121,8 @@ export default async function TripsPage() {
               <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
                 <h2 className="text-lg font-extrabold">Just looking?</h2>
                 <p className="mb-3 text-sm font-semibold text-muted-foreground">
-                  Open a pre-filled Rajasthan trip with a late joiner, bookings and a settlement plan.
+                  Open a pre-filled Rajasthan trip with a late joiner, bookings and a settlement
+                  plan.
                 </p>
                 <Button variant="outline" render={<Link href="/demo" />}>
                   <Sparkles /> Open demo trip

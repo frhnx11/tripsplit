@@ -134,11 +134,18 @@ export function PlaceInput({
               <MapPin className="size-4 shrink-0" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-bold">{h.name}</span>
-                {h.detail && <span className="block truncate text-xs font-medium text-muted-foreground">{h.detail}</span>}
+                {h.detail && (
+                  <span className="block truncate text-xs font-medium text-muted-foreground">
+                    {h.detail}
+                  </span>
+                )}
               </span>
             </li>
           ))}
-          <li className="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold text-muted-foreground" aria-hidden>
+          <li
+            className="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold text-muted-foreground"
+            aria-hidden
+          >
             Places © OpenStreetMap contributors
           </li>
         </ul>

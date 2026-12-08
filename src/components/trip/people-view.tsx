@@ -42,7 +42,11 @@ import { useTrip } from "./trip-provider";
 
 const noop = () => () => {};
 function useOrigin() {
-  return React.useSyncExternalStore(noop, () => window.location.origin, () => "");
+  return React.useSyncExternalStore(
+    noop,
+    () => window.location.origin,
+    () => "",
+  );
 }
 
 function InviteCard() {
@@ -63,7 +67,11 @@ function InviteCard() {
   }
 
   async function share() {
-    const data = { title: trip.name, text: `Join "${trip.name}" on TripSplit to plan the route and split costs.`, url: link };
+    const data = {
+      title: trip.name,
+      text: `Join "${trip.name}" on TripSplit to plan the route and split costs.`,
+      url: link,
+    };
     if (navigator.share) {
       try {
         await navigator.share(data);
@@ -77,14 +85,22 @@ function InviteCard() {
     <section className="rounded-3xl border-2 border-ink bg-tangerine p-4 shadow-pop sm:p-5">
       <h2 className="text-xl font-extrabold">Invite your group</h2>
       <p className="mt-0.5 text-sm font-semibold">
-        Anyone with the link or code can join — even mid-trip. They only share costs from the day they join.
+        Anyone with the link or code can join — even mid-trip. They only share costs from the day
+        they join.
       </p>
-      {isClosed && <p className="mt-1 text-sm font-extrabold">This trip is closed, but people can still join to see it and settle up.</p>}
+      {isClosed && (
+        <p className="mt-1 text-sm font-extrabold">
+          This trip is closed, but people can still join to see it and settle up.
+        </p>
+      )}
       <div className="mt-4 flex flex-col gap-3 rounded-2xl border-2 border-ink bg-paper p-3.5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-xs font-bold text-muted-foreground">Join code</div>
-            <div className="font-mono text-3xl font-extrabold tracking-[0.2em]" aria-label={`Join code ${trip.joinCode.split("").join(" ")}`}>
+            <div
+              className="font-mono text-3xl font-extrabold tracking-[0.2em]"
+              aria-label={`Join code ${trip.joinCode.split("").join(" ")}`}
+            >
               {trip.joinCode}
             </div>
           </div>
@@ -93,8 +109,15 @@ function InviteCard() {
           </Button>
         </div>
         <div className="flex items-center gap-2 rounded-xl bg-cream px-3 py-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={link}>{link || "…"}</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Copy invite link" onClick={() => copy(link, "link")}>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={link}>
+            {link || "…"}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Copy invite link"
+            onClick={() => copy(link, "link")}
+          >
             {copied === "link" ? <Check /> : <Copy />}
           </Button>
         </div>
@@ -110,7 +133,14 @@ function InviteCard() {
       <ResponsiveSheet open={showQr} onOpenChange={setShowQr} title="Scan to join" size="sm">
         <div className="flex flex-col items-center gap-3 pb-2 text-center">
           <div className="rounded-2xl border-2 border-ink bg-white p-3 shadow-pop-sm">
-            {link && <QRCodeSVG value={link} size={220} marginSize={1} title={`QR code to join ${trip.name}`} />}
+            {link && (
+              <QRCodeSVG
+                value={link}
+                size={220}
+                marginSize={1}
+                title={`QR code to join ${trip.name}`}
+              />
+            )}
           </div>
           <p className="text-sm font-semibold">Point a phone camera here to open the invite.</p>
           <p className="font-mono text-2xl font-extrabold tracking-[0.2em]">{trip.joinCode}</p>
@@ -133,9 +163,18 @@ function PresenceTimeline() {
           <caption className="sr-only">Days each person shares costs</caption>
           <thead>
             <tr>
-              <th scope="col" className="sr-only">Person</th>
+              <th scope="col" className="sr-only">
+                Person
+              </th>
               {days.map((d, i) => (
-                <th key={d} scope="col" className={cn("px-0.5 text-center font-bold text-muted-foreground", i === todayIdx && "text-ink")}>
+                <th
+                  key={d}
+                  scope="col"
+                  className={cn(
+                    "px-0.5 text-center font-bold text-muted-foreground",
+                    i === todayIdx && "text-ink",
+                  )}
+                >
                   <span aria-label={day(d)}>D{i + 1}</span>
                 </th>
               ))}
@@ -160,7 +199,11 @@ function PresenceTimeline() {
                           on && !prevOn && "ml-0.5 rounded-l-full border-l-2",
                           on && !nextOn && "mr-0.5 rounded-r-full border-r-2",
                         )}
-                        style={on ? { background: MEMBER_COLORS[m.color % MEMBER_COLORS.length] } : undefined}
+                        style={
+                          on
+                            ? { background: MEMBER_COLORS[m.color % MEMBER_COLORS.length] }
+                            : undefined
+                        }
                         aria-label={on ? `${m.displayName} on ${day(d)}` : undefined}
                       />
                     </td>
@@ -209,7 +252,11 @@ function LeaveSheet({ member, onClose }: { member: MemberView | null; onClose: (
       description="They stop sharing costs after their last day. Everything before stays as it is."
       footer={
         <>
-          {error && <p role="alert" className="flex-1 text-sm font-bold text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="flex-1 text-sm font-bold text-destructive">
+              {error}
+            </p>
+          )}
           <Button
             size="lg"
             className="ml-auto"
@@ -230,12 +277,15 @@ function LeaveSheet({ member, onClose }: { member: MemberView | null; onClose: (
       }
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor="last-day" className="font-bold">Last day on the trip</Label>
+        <Label htmlFor="last-day" className="font-bold">
+          Last day on the trip
+        </Label>
         <DaySelect id="last-day" value={lastDay} onChange={setLastDay} min={member?.activeFrom} />
         {stillCharged.length > 0 && (
           <p className="rounded-2xl border-2 border-ink bg-pop-yellow p-3 text-sm font-semibold">
-            {stillCharged.length === 1 ? "1 expense" : `${stillCharged.length} expenses`} after {lastDay && day(lastDay)}{" "}
-            {stillCharged.length === 1 ? "names" : "name"} {self ? "you" : member?.displayName} in the split (
+            {stillCharged.length === 1 ? "1 expense" : `${stillCharged.length} expenses`} after{" "}
+            {lastDay && day(lastDay)} {stillCharged.length === 1 ? "names" : "name"}{" "}
+            {self ? "you" : member?.displayName} in the split (
             {stillCharged.map((e) => e.title).join(", ")}). Those stay charged — edit them to take{" "}
             {self ? "yourself" : "them"} out.
           </p>
@@ -271,22 +321,40 @@ function MemberRow({
   const canManage = isAdmin || self;
   return (
     <li className={cn("flex items-center gap-3 py-3", pending && "opacity-60")}>
-      <MemberAvatar name={m.displayName} color={m.color} image={m.image} size="md" dimmed={Boolean(m.activeUntil && m.activeUntil < trip.today)} />
+      <MemberAvatar
+        name={m.displayName}
+        color={m.color}
+        image={m.image}
+        size="md"
+        dimmed={Boolean(m.activeUntil && m.activeUntil < trip.today)}
+      />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate font-extrabold">{self ? `${m.displayName} (you)` : m.displayName}</span>
+          <span className="truncate font-extrabold">
+            {self ? `${m.displayName} (you)` : m.displayName}
+          </span>
           {m.role === "admin" && (
-            <Badge variant="cobalt" className="h-5 px-1.5 text-[10px]"><Crown /> Admin</Badge>
+            <Badge variant="cobalt" className="h-5 px-1.5 text-[10px]">
+              <Crown /> Admin
+            </Badge>
           )}
           {m.isPlaceholder && (
-            <Badge variant="outline" className="h-5 px-1.5 text-[10px]" title="Added by name — they can claim this spot when they open the invite">
+            <Badge
+              variant="outline"
+              className="h-5 px-1.5 text-[10px]"
+              title="Added by name — they can claim this spot when they open the invite"
+            >
               Not on the app yet
             </Badge>
           )}
         </div>
         <div className="text-xs font-semibold text-muted-foreground">
           {[
-            m.activeFrom > trip.startDate ? `Joined ${day(m.activeFrom)}` : !m.activeUntil ? "Whole trip" : "From Day 1",
+            m.activeFrom > trip.startDate
+              ? `Joined ${day(m.activeFrom)}`
+              : !m.activeUntil
+                ? "Whole trip"
+                : "From Day 1",
             m.activeUntil && `left after ${day(m.activeUntil)}`,
             m.upiId && "UPI ✓",
           ]
@@ -297,7 +365,13 @@ function MemberRow({
       {canManage && (
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<button type="button" aria-label={`Options for ${m.displayName}`} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted" />}
+            render={
+              <button
+                type="button"
+                aria-label={`Options for ${m.displayName}`}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted"
+              />
+            }
           >
             <MoreVertical className="size-5" />
           </DropdownMenuTrigger>
@@ -308,7 +382,12 @@ function MemberRow({
             {!isClosed &&
               (m.activeUntil ? (
                 <DropdownMenuItem
-                  onClick={() => act(() => setMemberLeft({ tripId: trip.id, memberId: m.id, lastDay: null }), `${m.displayName} is back on the trip`)}
+                  onClick={() =>
+                    act(
+                      () => setMemberLeft({ tripId: trip.id, memberId: m.id, lastDay: null }),
+                      `${m.displayName} is back on the trip`,
+                    )
+                  }
                 >
                   <LogIn /> Back on the trip
                 </DropdownMenuItem>
@@ -321,17 +400,30 @@ function MemberRow({
               <DropdownMenuItem
                 onClick={() =>
                   act(
-                    () => setMemberRole({ tripId: trip.id, memberId: m.id, role: m.role === "admin" ? "member" : "admin" }),
-                    m.role === "admin" ? `${m.displayName} is now a member` : `${m.displayName} is now an admin`,
+                    () =>
+                      setMemberRole({
+                        tripId: trip.id,
+                        memberId: m.id,
+                        role: m.role === "admin" ? "member" : "admin",
+                      }),
+                    m.role === "admin"
+                      ? `${m.displayName} is now a member`
+                      : `${m.displayName} is now an admin`,
                   )
                 }
               >
-                {m.role === "admin" ? <UserRound /> : <Crown />} {m.role === "admin" ? "Make member" : "Make admin"}
+                {m.role === "admin" ? <UserRound /> : <Crown />}{" "}
+                {m.role === "admin" ? "Make member" : "Make admin"}
               </DropdownMenuItem>
             )}
             {isAdmin && self && (
               <DropdownMenuItem
-                onClick={() => act(() => setMemberRole({ tripId: trip.id, memberId: m.id, role: "member" }), "You're now a member")}
+                onClick={() =>
+                  act(
+                    () => setMemberRole({ tripId: trip.id, memberId: m.id, role: "member" }),
+                    "You're now a member",
+                  )
+                }
               >
                 <UserRound /> Step down as admin
               </DropdownMenuItem>
@@ -393,9 +485,10 @@ export function PeopleView() {
           <section className="rounded-3xl border-2 border-dashed border-ink/40 p-4 text-sm font-semibold text-muted-foreground">
             <h2 className="mb-1 font-extrabold text-ink">Roles</h2>
             <p>
-              <span className="font-extrabold text-ink">Admins</span> manage people, join/leave days, trip settings,
-              and can include someone in an expense from before they joined.{" "}
-              <span className="font-extrabold text-ink">Members</span> add and edit expenses and the route.
+              <span className="font-extrabold text-ink">Admins</span> manage people, join/leave
+              days, trip settings, and can include someone in an expense from before they joined.{" "}
+              <span className="font-extrabold text-ink">Members</span> add and edit expenses and the
+              route.
             </p>
           </section>
         </div>
@@ -418,8 +511,9 @@ export function PeopleView() {
           toast.success(`Removed ${removing.displayName}`);
         }}
       >
-        Only for people added by mistake. Anyone who already paid for or shared an expense should be marked as left
-        instead, so the numbers stay right. Expenses split automatically will be re-split among the others.
+        Only for people added by mistake. Anyone who already paid for or shared an expense should be
+        marked as left instead, so the numbers stay right. Expenses split automatically will be
+        re-split among the others.
       </ConfirmSheet>
     </div>
   );

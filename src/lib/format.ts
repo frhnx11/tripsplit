@@ -8,7 +8,11 @@ const dayFmt = new Intl.DateTimeFormat("en-IN", {
   month: "short",
   timeZone: "UTC",
 });
-const shortFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 const longFmt = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",

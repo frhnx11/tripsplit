@@ -333,7 +333,10 @@ export const ideaRequests = pgTable(
     ok: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("idea_request_user_idx").on(t.userId, t.createdAt), index("idea_request_time_idx").on(t.createdAt)],
+  (t) => [
+    index("idea_request_user_idx").on(t.userId, t.createdAt),
+    index("idea_request_time_idx").on(t.createdAt),
+  ],
 );
 
 /* ------------------------------------------------------------------ */

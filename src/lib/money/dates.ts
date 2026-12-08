@@ -49,7 +49,10 @@ export function dateInZone(instant: Date, timeZone: string): DateStr {
  * Is the member sharing costs on this date?
  * Joiners pay from their join day (inclusive); leavers pay up to their last day (inclusive).
  */
-export function isActiveOn(member: Pick<LedgerMember, "activeFrom" | "activeUntil">, date: DateStr) {
+export function isActiveOn(
+  member: Pick<LedgerMember, "activeFrom" | "activeUntil">,
+  date: DateStr,
+) {
   if (date < member.activeFrom) return false;
   if (member.activeUntil !== null && date > member.activeUntil) return false;
   return true;

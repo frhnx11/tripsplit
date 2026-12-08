@@ -17,7 +17,9 @@ export function SiteHeader({ user }: { user: SessionUser | null }) {
           <span className="hidden items-center gap-2 text-sm font-bold sm:flex">
             <MemberAvatar name={user.name} color={0} image={user.image} size="sm" />
             {user.name}
-            {user.isGuest && <span className="text-xs font-semibold text-muted-foreground">(guest)</span>}
+            {user.isGuest && (
+              <span className="text-xs font-semibold text-muted-foreground">(guest)</span>
+            )}
           </span>
           <form action={signOutAction}>
             <Button variant="ghost" size="sm" type="submit">

@@ -56,7 +56,11 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
     if (Object.values(next).some(Boolean)) return;
     setFormError(null);
     startTransition(async () => {
-      const res = await createTrip({ ...form, originPoint: points.origin, destinationPoint: points.destination });
+      const res = await createTrip({
+        ...form,
+        originPoint: points.origin,
+        destinationPoint: points.destination,
+      });
       if (!res.ok) return setFormError(res.error);
       router.push(`/t/${res.data.tripId}`);
     });
@@ -73,7 +77,9 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <fieldset disabled={pending} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="name" className="font-bold">Trip name</Label>
+          <Label htmlFor="name" className="font-bold">
+            Trip name
+          </Label>
           <Input
             id="name"
             autoFocus
@@ -88,7 +94,9 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
         </div>
         <div className="grid gap-3 rounded-2xl border-2 border-ink bg-cream p-3.5 sm:grid-cols-[1fr_auto_1fr] sm:items-start">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="origin" className="font-bold">Starting from</Label>
+            <Label htmlFor="origin" className="font-bold">
+              Starting from
+            </Label>
             <PlaceInput
               id="origin"
               placeholder="Delhi"
@@ -110,7 +118,9 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
             <ArrowRight className="hidden size-5 sm:block" />
           </span>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="destination" className="font-bold">Ending at</Label>
+            <Label htmlFor="destination" className="font-bold">
+              Ending at
+            </Label>
             <PlaceInput
               id="destination"
               placeholder="Udaipur"
@@ -134,19 +144,39 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="startDate" className="font-bold">First day</Label>
-            <Input id="startDate" type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} aria-invalid={Boolean(errors.startDate)} />
+            <Label htmlFor="startDate" className="font-bold">
+              First day
+            </Label>
+            <Input
+              id="startDate"
+              type="date"
+              value={form.startDate}
+              onChange={(e) => set("startDate", e.target.value)}
+              aria-invalid={Boolean(errors.startDate)}
+            />
             {err("startDate")}
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="endDate" className="font-bold">Last day</Label>
-            <Input id="endDate" type="date" min={form.startDate} value={form.endDate} onChange={(e) => set("endDate", e.target.value)} aria-invalid={Boolean(errors.endDate)} aria-describedby={errors.endDate ? "endDate-error" : undefined} />
+            <Label htmlFor="endDate" className="font-bold">
+              Last day
+            </Label>
+            <Input
+              id="endDate"
+              type="date"
+              min={form.startDate}
+              value={form.endDate}
+              onChange={(e) => set("endDate", e.target.value)}
+              aria-invalid={Boolean(errors.endDate)}
+              aria-describedby={errors.endDate ? "endDate-error" : undefined}
+            />
             {err("endDate")}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="currency" className="font-bold">Currency</Label>
+            <Label htmlFor="currency" className="font-bold">
+              Currency
+            </Label>
             <select
               id="currency"
               value={form.currency}
@@ -154,13 +184,23 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
               className="h-11 rounded-xl border-2 border-ink bg-paper px-3 text-base font-semibold sm:text-sm"
             >
               {CURRENCIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="yourName" className="font-bold">Your name</Label>
-            <Input id="yourName" aria-describedby="yourName-hint" value={form.yourName} maxLength={40} onChange={(e) => set("yourName", e.target.value)} />
+            <Label htmlFor="yourName" className="font-bold">
+              Your name
+            </Label>
+            <Input
+              id="yourName"
+              aria-describedby="yourName-hint"
+              value={form.yourName}
+              maxLength={40}
+              onChange={(e) => set("yourName", e.target.value)}
+            />
           </div>
           <p id="yourName-hint" className="col-span-2 text-xs font-medium text-muted-foreground">
             Amounts are kept in the trip currency; your name is how the group sees you on this trip.
@@ -168,7 +208,10 @@ export function NewTripForm({ defaultName }: { defaultName: string }) {
         </div>
       </fieldset>
       {formError && (
-        <p role="alert" className="rounded-2xl border-2 border-ink bg-pop-pink p-3 text-sm font-bold">
+        <p
+          role="alert"
+          className="rounded-2xl border-2 border-ink bg-pop-pink p-3 text-sm font-bold"
+        >
           {formError}
         </p>
       )}

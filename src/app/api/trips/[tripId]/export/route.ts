@@ -16,7 +16,12 @@ function cell(value: string | number | null | undefined) {
 }
 
 function fileName(name: string, suffix: string) {
-  const slug = name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "trip";
+  const slug =
+    name
+      .replace(/[^\w\- ]+/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .toLowerCase() || "trip";
   return `${slug}-${suffix}.csv`;
 }
 
@@ -32,14 +37,24 @@ export async function GET(request: Request, ctx: RouteContext<"/api/trips/[tripI
   const digits = minorDigits(view.trip.currency);
   const amount = (minor: number) => (minor / 10 ** digits).toFixed(digits);
   const name = (id: string) => view.members.find((m) => m.id === id)?.displayName ?? "";
-  const stopName = (id: string | null) => (id ? (view.stops.find((s) => s.id === id)?.name ?? "") : "");
+  const stopName = (id: string | null) =>
+    id ? (view.stops.find((s) => s.id === id)?.name ?? "") : "";
 
   let rows: (string | number | null)[][];
   let suffix: string;
   if (format === "balances") {
     suffix = "balances";
     rows = [
-      ["Person", "Joined", "Left after", `Paid (${view.trip.currency})`, "Share", "Payments sent", "Payments received", "Net"],
+      [
+        "Person",
+        "Joined",
+        "Left after",
+        `Paid (${view.trip.currency})`,
+        "Share",
+        "Payments sent",
+        "Payments received",
+        "Net",
+      ],
       ...view.members.map((m) => {
         const b = view.balances[m.id];
         return [
@@ -61,7 +76,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/trips/[tripI
   } else {
     suffix = "expenses";
     const sorted = [...view.expenses].sort((a, b) =>
-      a.spentOn === b.spentOn ? a.createdAt.localeCompare(b.createdAt) : a.spentOn.localeCompare(b.spentOn),
+      a.spentOn === b.spentOn
+        ? a.createdAt.localeCompare(b.createdAt)
+        : a.spentOn.localeCompare(b.spentOn),
     );
     rows = [
       [

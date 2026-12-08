@@ -9,7 +9,12 @@ import type { StopView } from "@/server/trip-data";
 type Located = StopView & { lat: number; lng: number };
 
 function pin(n: number, kind: "start" | "end" | "mid") {
-  const bg = kind === "start" ? "var(--pop-mint)" : kind === "end" ? "var(--tangerine)" : "var(--pop-yellow)";
+  const bg =
+    kind === "start"
+      ? "var(--pop-mint)"
+      : kind === "end"
+        ? "var(--tangerine)"
+        : "var(--pop-yellow)";
   return L.divIcon({
     className: "",
     html: `<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;border:2px solid #111;background:${bg};box-shadow:2px 2px 0 #111;font:800 13px var(--font-bricolage),system-ui;color:#111">${n}</span>`,
@@ -23,7 +28,8 @@ function FitBounds({ points }: { points: [number, number][] }) {
   const key = points.map((p) => p.join(",")).join("|");
   React.useEffect(() => {
     if (points.length === 1) map.setView(points[0], 9);
-    else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 11 });
+    else if (points.length > 1)
+      map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 11 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, map]);
   return null;
@@ -53,7 +59,10 @@ export default function RouteMapInner({ stops }: { stops: StopView[] }) {
         />
         <FitBounds points={points} />
         {points.length > 1 && (
-          <Polyline positions={points} pathOptions={{ color: "#111", weight: 3, dashArray: "8 8", opacity: 0.85 }} />
+          <Polyline
+            positions={points}
+            pathOptions={{ color: "#111", weight: 3, dashArray: "8 8", opacity: 0.85 }}
+          />
         )}
         {located.map(({ s, i }) => (
           <Marker

@@ -16,7 +16,13 @@ export type MemberSheetTarget = { kind: "edit"; memberId: string } | { kind: "ad
 
 const UPI_RE = /^[\w.\-]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/;
 
-export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; onClose: () => void }) {
+export function MemberSheet({
+  target,
+  onClose,
+}: {
+  target: MemberSheetTarget;
+  onClose: () => void;
+}) {
   const { trip, memberById, isAdmin, me, defaultDate } = useTrip();
   const router = useRouter();
   const editing = target?.kind === "edit" ? memberById.get(target.memberId) : undefined;
@@ -55,12 +61,19 @@ export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; on
   function save() {
     setError(null);
     if (!name.trim()) return setError("Enter a name");
-    if (upi.trim() && !UPI_RE.test(upi.trim())) return setError("That doesn't look like a UPI ID (e.g. name@okicici)");
+    if (upi.trim() && !UPI_RE.test(upi.trim()))
+      return setError("That doesn't look like a UPI ID (e.g. name@okicici)");
     startTransition(async () => {
       if (target?.kind === "add") {
-        const res = await addMember({ tripId: trip.id, displayName: name.trim(), activeFrom: from });
+        const res = await addMember({
+          tripId: trip.id,
+          displayName: name.trim(),
+          activeFrom: from,
+        });
         if (!res.ok) return setError(res.error);
-        toast.success(`Added ${name.trim()}. They can claim this spot when they join with the link.`);
+        toast.success(
+          `Added ${name.trim()}. They can claim this spot when they join with the link.`,
+        );
       } else if (editing) {
         const res = await updateMember({
           tripId: trip.id,
@@ -87,7 +100,13 @@ export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; on
       open={Boolean(target)}
       onOpenChange={(o) => !o && onClose()}
       size="sm"
-      title={target?.kind === "add" ? "Add someone" : isSelf ? "Your details" : `Edit ${editing?.displayName ?? ""}`}
+      title={
+        target?.kind === "add"
+          ? "Add someone"
+          : isSelf
+            ? "Your details"
+            : `Edit ${editing?.displayName ?? ""}`
+      }
       description={
         target?.kind === "add"
           ? "For friends who aren't on the app yet. They can claim this spot when they open the invite link."
@@ -95,7 +114,11 @@ export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; on
       }
       footer={
         <>
-          {error && <p role="alert" className="flex-1 text-sm font-bold text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="flex-1 text-sm font-bold text-destructive">
+              {error}
+            </p>
+          )}
           <Button size="lg" className="ml-auto" onClick={save} disabled={pending}>
             {pending ? "Saving…" : target?.kind === "add" ? "Add person" : "Save"}
           </Button>
@@ -123,18 +146,43 @@ export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; on
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <Label htmlFor="member-name" className="font-bold">Name</Label>
-          <Input id="member-name" value={name} maxLength={40} autoFocus={target?.kind === "add"} onChange={(e) => setName(e.target.value)} placeholder="e.g. Kabir" />
+          <Label htmlFor="member-name" className="font-bold">
+            Name
+          </Label>
+          <Input
+            id="member-name"
+            value={name}
+            maxLength={40}
+            autoFocus={target?.kind === "add"}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Kabir"
+          />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="member-from" className="font-bold">Shares costs from</Label>
-            <DaySelect id="member-from" value={from} onChange={(v) => v && setFrom(v)} disabled={!canEditDates} />
+            <Label htmlFor="member-from" className="font-bold">
+              Shares costs from
+            </Label>
+            <DaySelect
+              id="member-from"
+              value={from}
+              onChange={(v) => v && setFrom(v)}
+              disabled={!canEditDates}
+            />
           </div>
           {target?.kind === "edit" && (
             <div className="flex flex-col gap-2">
-              <Label htmlFor="member-until" className="font-bold">Last day</Label>
-              <DaySelect id="member-until" value={until} onChange={setUntil} disabled={!canEditDates} emptyLabel="Still on the trip" min={from} />
+              <Label htmlFor="member-until" className="font-bold">
+                Last day
+              </Label>
+              <DaySelect
+                id="member-until"
+                value={until}
+                onChange={setUntil}
+                disabled={!canEditDates}
+                emptyLabel="Still on the trip"
+                min={from}
+              />
             </div>
           )}
         </div>
@@ -145,9 +193,20 @@ export function MemberSheet({ target, onClose }: { target: MemberSheetTarget; on
         </p>
         {target?.kind === "edit" && (isSelf || isAdmin) && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="member-upi" className="font-bold">UPI ID (optional)</Label>
-            <Input id="member-upi" value={upi} maxLength={80} placeholder="name@okaxis" autoComplete="off" onChange={(e) => setUpi(e.target.value)} />
-            <p className="text-xs font-semibold text-muted-foreground">Lets friends pay you back with one tap from the settle-up screen.</p>
+            <Label htmlFor="member-upi" className="font-bold">
+              UPI ID (optional)
+            </Label>
+            <Input
+              id="member-upi"
+              value={upi}
+              maxLength={80}
+              placeholder="name@okaxis"
+              autoComplete="off"
+              onChange={(e) => setUpi(e.target.value)}
+            />
+            <p className="text-xs font-semibold text-muted-foreground">
+              Lets friends pay you back with one tap from the settle-up screen.
+            </p>
           </div>
         )}
       </fieldset>

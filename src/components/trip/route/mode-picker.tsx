@@ -30,7 +30,9 @@ export function ModePicker({
               onClick={() => onChange(m)}
               className={cn(
                 "flex flex-col items-center gap-1 rounded-2xl border-2 border-ink px-1 py-2.5 text-[11px] leading-tight font-bold transition-transform",
-                on ? "-translate-y-0.5 bg-cobalt text-white shadow-pop-sm" : "bg-paper hover:bg-cream",
+                on
+                  ? "-translate-y-0.5 bg-cobalt text-white shadow-pop-sm"
+                  : "bg-paper hover:bg-cream",
               )}
             >
               <ModeIcon mode={m} className="size-5" />

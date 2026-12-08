@@ -23,7 +23,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   const callbackUrl = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/trips";
   const user = await getSessionUser();
   if (user) redirect(callbackUrl);
-  const error = typeof params.error === "string" ? (ERRORS[params.error] ?? "Sign-in failed. Please try again.") : null;
+  const error =
+    typeof params.error === "string"
+      ? (ERRORS[params.error] ?? "Sign-in failed. Please try again.")
+      : null;
   const joining = callbackUrl.startsWith("/join/");
 
   return (
@@ -31,12 +34,19 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
       <SiteHeader user={null} />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">
         <div className="rounded-[28px] border-2 border-ink bg-paper p-6 shadow-pop-lg sm:p-8">
-          <h1 className="text-3xl font-extrabold tracking-tight">{joining ? "Join the trip" : "Welcome aboard"}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {joining ? "Join the trip" : "Welcome aboard"}
+          </h1>
           <p className="mt-1 font-semibold text-muted-foreground">
-            {joining ? "Sign in so your group knows who you are." : "Sign in to plan trips and split costs with your group."}
+            {joining
+              ? "Sign in so your group knows who you are."
+              : "Sign in to plan trips and split costs with your group."}
           </p>
           {error && (
-            <p role="alert" className="mt-4 rounded-2xl border-2 border-ink bg-pop-pink p-3 text-sm font-bold">
+            <p
+              role="alert"
+              className="mt-4 rounded-2xl border-2 border-ink bg-pop-pink p-3 text-sm font-bold"
+            >
               {error}
             </p>
           )}
@@ -50,14 +60,17 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
                   </Button>
                 </form>
                 <div className="flex items-center gap-3 text-xs font-bold text-muted-foreground">
-                  <span className="h-0.5 flex-1 bg-hairline" /> or try it as a guest <span className="h-0.5 flex-1 bg-hairline" />
+                  <span className="h-0.5 flex-1 bg-hairline" /> or try it as a guest{" "}
+                  <span className="h-0.5 flex-1 bg-hairline" />
                 </div>
               </>
             )}
             <GuestForm callbackUrl={callbackUrl} />
             <p className="text-xs font-semibold text-muted-foreground">
               Guests need no account — just a name. Guest sessions last 60 days on this device.{" "}
-              <Link href="/privacy" className="underline">Privacy</Link>
+              <Link href="/privacy" className="underline">
+                Privacy
+              </Link>
             </p>
           </div>
         </div>
