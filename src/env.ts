@@ -5,10 +5,16 @@ import { z } from "zod";
  * Server-side environment, validated once at startup.
  * Optional keys (Google OAuth, Anthropic) let the core app run without them.
  */
+/**
+ * `next build` never connects to the database, so a fresh clone builds without
+ * any settings. The app itself still refuses to start without DATABASE_URL.
+ */
+const isBuild = process.env.NEXT_PHASE === "phase-production-build";
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   /** App queries. On Neon: the pooled address (host ends in "-pooler"). */
-  DATABASE_URL: z.url(),
+  DATABASE_URL: isBuild ? z.url().default("postgresql://build:build@127.0.0.1:1/build") : z.url(),
   /** Direct (unpooled) address, for migrations. Falls back to DATABASE_URL. */
   DATABASE_URL_UNPOOLED: z.url().optional(),
   AUTH_SECRET: z.string().optional(),
