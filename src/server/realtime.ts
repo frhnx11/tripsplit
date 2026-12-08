@@ -1,17 +1,28 @@
 import "server-only";
 import { pg } from "@/db";
+import { env } from "@/env";
 
 /**
  * Live sync between everyone looking at the same trip.
  *
  * Mutations call `publishTripChange`. The event is delivered to subscribers
- * in this process immediately, and broadcast to other server instances via
- * Postgres NOTIFY (each instance LISTENs once). Browsers receive it over
- * Server-Sent Events and refresh their view.
+ * in this process immediately. With REALTIME_FANOUT=postgres it is also
+ * broadcast to other server instances via Postgres NOTIFY (each instance
+ * LISTENs once). The deployment runs one instance, so it stays local: no
+ * permanently open listener keeps a serverless database awake. Browsers
+ * receive events over Server-Sent Events and refresh their view.
  */
+const FANOUT = env.REALTIME_FANOUT === "postgres";
 
 export type TripEvent =
-  | { kind: "change"; tripId: string; actorId: string | null; scope: string; summary?: string; at: number }
+  | {
+      kind: "change";
+      tripId: string;
+      actorId: string | null;
+      scope: string;
+      summary?: string;
+      at: number;
+    }
   | { kind: "presence"; tripId: string; viewers: Viewer[]; at: number };
 
 export interface Viewer {
@@ -53,7 +64,7 @@ function dispatchLocal(event: TripEvent) {
 }
 
 function ensureListening() {
-  if (rt.listenStarted) return;
+  if (!FANOUT || rt.listenStarted) return;
   rt.listenStarted = true;
   pg.listen(CHANNEL, (payload) => {
     try {
@@ -87,6 +98,7 @@ export async function publishTripChange(
 ) {
   const event: TripEvent = { kind: "change", tripId, actorId, scope, summary, at: Date.now() };
   dispatchLocal(event);
+  if (!FANOUT) return;
   try {
     await pg.notify(CHANNEL, JSON.stringify({ from: rt.instanceId, event }));
   } catch {

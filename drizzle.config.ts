@@ -8,7 +8,8 @@ export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   casing: "snake_case",
-  dbCredentials: { url: process.env.DATABASE_URL! },
+  // Migrations need a direct connection, never Neon's pooled one.
+  dbCredentials: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL! },
   strict: true,
   verbose: true,
 });

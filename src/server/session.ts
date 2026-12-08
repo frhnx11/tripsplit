@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { members, trips, type Member, type Trip } from "@/db/schema";
+import { members, trips, users, type Member, type Trip } from "@/db/schema";
 
 export interface SessionUser {
   id: string;
@@ -17,6 +17,14 @@ export interface SessionUser {
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
+  // A sign-in cookie can outlive its user row (the database was moved or
+  // reset). Treat that as signed out instead of failing on foreign keys.
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, session.user.id))
+    .limit(1);
+  if (!row) return null;
   return {
     id: session.user.id,
     name: session.user.name ?? "Traveller",

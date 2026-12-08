@@ -47,3 +47,4 @@ next-env.d.ts
 
 # Azure deploy packages (scripts/azure/deploy.sh)
 /dist/
+.neon
