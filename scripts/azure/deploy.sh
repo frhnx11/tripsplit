@@ -23,10 +23,8 @@ git archive -o dist/src.tar HEAD
 WIN_DIST="$(wsl.exe -d Ubuntu -- wslpath -a "$(pwd -W)/dist" | tr -d '\r')"
 
 echo "== Build and package $RELEASE on Linux"
-wsl.exe -d Ubuntu -- bash -c "set -euo pipefail
-  B=\$HOME/tripsplit-build; rm -rf \"\$B\"; mkdir -p \"\$B\"
-  tar -xf '$WIN_DIST/src.tar' -C \"\$B\"
-  cd \"\$B\" && bash scripts/azure/package.sh '$RELEASE' '$WIN_DIST/app.zip'"
+WIN_REPO="$(wsl.exe -d Ubuntu -- wslpath -a "$(pwd -W)" | tr -d '\r')"
+wsl.exe -d Ubuntu -- bash "$WIN_REPO/scripts/azure/wsl-build.sh" "$WIN_DIST/src.tar" "$RELEASE" "$WIN_DIST/app.zip"
 
 echo "== Upload to $APP"
 az webapp deploy -g "$RG" -n "$APP" --src-path dist/app.zip --type zip --restart true --async true --output none
