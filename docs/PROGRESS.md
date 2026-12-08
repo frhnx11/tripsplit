@@ -4,11 +4,8 @@ This log records what's done, how it was verified, the decisions taken, and what
 Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 
 ## Needs you
-- **Google OAuth for the live site** (Google Cloud console → the OAuth client):
-  - Authorised JavaScript origin: `https://tripsplit-app.azurewebsites.net`
-  - Authorised redirect URI: `https://tripsplit-app.azurewebsites.net/api/auth/callback/google`
-  - Branding: privacy policy `https://tripsplit-app.azurewebsites.net/privacy`, then publish the app. It is in Testing mode now, so only listed test users can sign in with Google. Guest sign-in works for everyone.
-- **GitHub:** push the repository and link it from the submission (PDF §4.7.1). Nothing has been pushed.
+- **Submit** the live URL https://tripsplit-app.azurewebsites.net and the repository https://github.com/frhnx11/tripsplit (public since 8 Dec).
+- Done 8 Dec: Google OAuth for the live site (origin, redirect URI, home page, privacy link; app published "In production"; Google sign-in worked on the live site).
 - **`GEMINI_API_KEY`** in `.env.local` is no longer used and can be deleted.
 - **Hosting cost:** nothing. App Service Free (F1) + Neon free plan. The first visit after ~20 idle minutes waits for the app to start (about 20–40 s). Delete `rg-tripsplit` and the Neon project after judging if you like.
 - **Local `.env.local` now points at Neon** (the same database as the live site). The old local Postgres address is in `../tripsplit-secrets/env.local.backup-before-neon`.
@@ -110,7 +107,7 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
 Local only, never pushed. The secrets scan of the tree and the full history is clean.
 
 ## Final summary
-Every requirement in `docs/REQUIREMENTS.md` is built and verified, and the app is live at https://tripsplit-app.azurewebsites.net with every §5 case re-checked there. Only linking the GitHub repository is left to the owner. The AI stop ideas (§9 step 8) were added on 8 Dec with the owner. The optional demo video is done. Checks at the final commit:
+Every requirement in `docs/REQUIREMENTS.md` is built and verified, and the app is live at https://tripsplit-app.azurewebsites.net with every §5 case re-checked there. The code is public at https://github.com/frhnx11/tripsplit. The AI stop ideas (§9 step 8) were added on 8 Dec with the owner. The optional demo video is done. Checks at the final commit:
 - `npm run typecheck`, `npm run lint` and `npm test` (43 passing) are clean.
 - `npm run build` succeeds, and the production server was run and clicked through.
 
@@ -123,4 +120,4 @@ Fixes made in the last pass:
 - The undo toast lasts 10 seconds.
 - Unused packages were removed.
 
-Left for the owner: the Google OAuth settings for the live URL, and publishing the GitHub repository.
+Nothing is left for the owner but submitting the two links.

@@ -4,7 +4,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 
 **Status key**
 - ☑ built and verified
-- — not done: linking the GitHub repository (the owner publishes it). Everything else, including the Azure deployment (8 Dec), is built and verified.
+- Every line is built and verified, including the Azure deployment and the public GitHub repository (8 Dec).
 
 **Columns:** "Where" points at the code. "Verified" says how it was checked.
 
@@ -79,7 +79,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §4.7 Deployment
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.7.1 | Live on a public URL with GitHub code linked | ☑ / — | https://tripsplit-app.azurewebsites.net (Azure App Service Free + Neon Postgres, `infra/azure/provision.sh`, `scripts/azure/deploy.sh`). GitHub link: — (the owner publishes the repository) | `/api/health` reports the deployed commit; demo, sign-in, realtime and AI ideas work on the live URL |
+| 4.7.1 | Live on a public URL with GitHub code linked | ☑ | https://tripsplit-app.azurewebsites.net (Azure App Service Free + Neon Postgres, `infra/azure/provision.sh`, `scripts/azure/deploy.sh`). GitHub: https://github.com/frhnx11/tripsplit (public) | `/api/health` reports the deployed commit; demo, sign-in, realtime and AI ideas work on the live URL |
 
 ## §5 Edge cases
 | # | Scenario → expected | Status | Where | Verified |
