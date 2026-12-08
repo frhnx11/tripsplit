@@ -14,7 +14,11 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   return (
     <>
       <SiteHeader user={user} />
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-16">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 pb-16"
+      >
         <div className="rounded-[28px] border-2 border-ink bg-paper p-6 text-center shadow-pop-lg sm:p-8">
           <span className="mx-auto mb-4 flex size-16 -rotate-6 items-center justify-center rounded-2xl border-2 border-ink bg-pop-yellow shadow-pop-sm">
             <Sparkles className="size-8" />

@@ -32,7 +32,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   return (
     <>
       <SiteHeader user={null} />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16"
+      >
         <div className="rounded-[28px] border-2 border-ink bg-paper p-6 shadow-pop-lg sm:p-8">
           <h1 className="text-3xl font-extrabold tracking-tight">
             {joining ? "Join the trip" : "Welcome aboard"}

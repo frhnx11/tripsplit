@@ -191,7 +191,10 @@ export function CategoryDonut({
           {data.map((d) => (
             <li
               key={d.category}
-              className={cn("flex items-center gap-2.5 text-sm", d.amount === 0 && "opacity-45")}
+              className={cn(
+                "flex items-center gap-2.5 text-sm",
+                d.amount === 0 && "text-muted-foreground",
+              )}
             >
               <Swatch color={CATEGORY_CHART[d.category]} />
               <span className="flex-1 font-bold">{CATEGORY_LABEL[d.category]}</span>

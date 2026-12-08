@@ -108,7 +108,7 @@ export default async function Home() {
   return (
     <>
       <SiteHeader user={null} />
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1">
         <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-6 pb-16 sm:px-6 lg:grid-cols-2 lg:pt-14">
           <div>
             <Badge variant="yellow" tilt="left" className="mb-4 h-7 px-3 text-sm">

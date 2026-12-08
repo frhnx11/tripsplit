@@ -262,7 +262,7 @@ function StopCard({
           <button
             type="button"
             onClick={onIdeas}
-            aria-label={`Ideas for ${stop.name}: places to visit and local food`}
+            aria-label={`Ideas · places & food for ${stop.name}`}
             className="inline-flex press items-center gap-1.5 rounded-full border-2 border-ink bg-cream px-2.5 py-1 text-xs font-bold"
           >
             <Sparkles className="size-3.5 text-tangerine" aria-hidden /> Ideas · places &amp; food

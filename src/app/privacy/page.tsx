@@ -9,7 +9,7 @@ export default async function PrivacyPage() {
   return (
     <>
       <SiteHeader user={user} />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 sm:px-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 sm:px-6">
         <article className="rounded-[28px] border-2 border-ink bg-paper p-6 shadow-pop sm:p-8 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_li]:mt-1 [&_p]:mt-2 [&_p]:font-medium [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:font-medium">
           <h1 className="text-3xl font-extrabold tracking-tight">Privacy</h1>
           <p className="text-sm text-muted-foreground">Last updated 8 December 2026</p>

@@ -204,8 +204,9 @@ function PresenceTimeline() {
                             ? { background: MEMBER_COLORS[m.color % MEMBER_COLORS.length] }
                             : undefined
                         }
-                        aria-label={on ? `${m.displayName} on ${day(d)}` : undefined}
-                      />
+                      >
+                        <span className="sr-only">{on ? "On the trip" : "Not on the trip"}</span>
+                      </span>
                     </td>
                   );
                 })}

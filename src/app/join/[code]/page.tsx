@@ -30,7 +30,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
     return (
       <>
         <SiteHeader user={user} />
-        <main className="mx-auto w-full max-w-md flex-1 px-4 pt-6 pb-16">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-md flex-1 px-4 pt-6 pb-16">
           <EmptyState
             icon={<MapPin />}
             title="This invite doesn't work"
@@ -77,7 +77,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   return (
     <>
       <SiteHeader user={user} />
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-2 pb-16">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-lg flex-1 px-4 pt-2 pb-16">
         <div className="rounded-[28px] border-2 border-ink bg-paper shadow-pop-lg">
           <div className="rounded-t-[26px] border-b-2 border-ink bg-tangerine p-5 sm:p-6">
             <p className="text-sm font-bold">You&apos;re invited to</p>

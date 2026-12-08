@@ -12,7 +12,7 @@ export default async function NewTripPage() {
   return (
     <>
       <SiteHeader user={user} />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 sm:px-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 sm:px-6">
         <Link
           href="/trips"
           className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-muted-foreground hover:text-ink"

@@ -135,7 +135,6 @@ export function BalancesView() {
                         type="button"
                         onClick={() => setWhy(b.memberId)}
                         className="group flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-muted"
-                        aria-label={`${m.displayName}: ${b.net > 0 ? "gets" : b.net < 0 ? "owes" : "settled"} ${money(Math.abs(b.net))}. Show why.`}
                       >
                         <MemberAvatar
                           name={m.displayName}
@@ -175,6 +174,7 @@ export function BalancesView() {
                           className="size-4 shrink-0 opacity-40 group-hover:opacity-80"
                           aria-hidden
                         />
+                        <span className="sr-only">Show why</span>
                       </button>
                     </li>
                   );
