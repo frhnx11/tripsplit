@@ -8,7 +8,7 @@ It is built for the trips that break simple bill-splitters:
 - a dinner is shared by only three of the four people
 - friends pay each other back in circles
 
-> Built for **GDG IIT Patna × Hack2Skill — TripSplit**. Problem statement: [`docs/TripSplit-problem-statement.pdf`](docs/TripSplit-problem-statement.pdf).
+> Built for **GDG IIT Patna × Hack2Skill — TripSplit** (vertical: group travel planning and expense splitting).
 > Requirement-by-requirement checklist with how each was verified: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
 **Live:** <https://tripsplit-app.azurewebsites.net> · **Code:** <https://github.com/frhnx11/tripsplit> (Azure App Service + Neon Postgres). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
@@ -26,7 +26,52 @@ It is built for the trips that break simple bill-splitters:
 
 More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expenses, insights, people, at desktop and phone sizes.
 
-**Demo video:** [`docs/demo/tripsplit-demo.webm`](docs/demo/tripsplit-demo.webm) is a 90-second captioned walkthrough of the demo trip: route, adding an expense, balances and the "why" breakdown, the people timeline, and closing the trip for the final report.
+**Demo video:** [`tripsplit-demo.webm`](https://github.com/frhnx11/tripsplit/releases/download/v1.0/tripsplit-demo.webm) (a release asset, to keep the repository small) is a 90-second captioned walkthrough of the demo trip: route, adding an expense, balances and the "why" breakdown, the people timeline, and closing the trip for the final report.
+
+---
+
+## Submission summary
+
+### Chosen vertical
+**Travel: group trip planning with fair cost splitting** (the TripSplit problem statement). The persona is a group of 3–10 friends on a multi-stop trip who plan together and pay for things as they go, where:
+- people join late or leave early, so they must not pay for days they weren't there
+- bookings are paid weeks ahead by one person
+- some costs are shared by only part of the group
+- everyone edits at once from their phones
+
+### Approach and logic
+1. **Money is plain, tested code, never AI.** Amounts are integers in minor units. Each expense is split among the people *active on its date* (their join and leave days), with largest-remainder rounding so splits always add up exactly. Balances are `paid − share ± payments`, and the settle-up plan uses the provably fewest payments ([details](#how-the-money-logic-works)).
+2. **A trip assistant that reasons over the user's context.** [`src/lib/assistant.ts`](src/lib/assistant.ts) is a rules engine that looks at *who is viewing*, *today's date in the trip's time zone*, everyone's join and leave days, balances, the settle-up plan, the budget and the route. It returns a ranked list of next steps for that person, for example:
+   - "Pay Riya ₹500 — Riya leaves after today"
+   - "Neha should pay for the next shared bill" (the active person who owes the group most)
+   - "95% of the budget is gone with 2 days left — keep to about ₹500 a day"
+   - "The trip is over — close it"
+
+   It is deterministic and unit-tested ([details](#trip-assistant)).
+3. **AI only where it helps and can't do harm.** Claude suggests places to visit and local food for each stop. Results are cached per place, rate-limited, validated against a schema, and never touch money ([details](#ai-stop-ideas)).
+4. **Built for many editors at once.** Version checks refuse stale saves, fractional indexing lets two people insert stops at the same time, and Server-Sent Events push every change to everyone's open pages.
+
+### How it works
+1. **Create** a trip (dates, currency, time zone, optional budget) and **invite** the group with a link or a 6-letter code. People can claim a placeholder the admin added, and join mid-trip from a chosen day.
+2. **Plan the route** stop by stop, with a travel mode and times for each leg, on a map. Ask for AI ideas for any stop.
+3. **Add expenses** as they happen, or ahead of time for bookings: split equally, by exact amounts, percentages or shares, among everyone on the trip that day or a chosen few. Foreign currency is converted.
+4. **Balances update live** for everyone, with a "why?" breakdown of each person's share. The **trip assistant** tells each person what to do next.
+5. **Settle up** with the fewest payments (UPI links included), then **close** the trip to lock expenses and get the final report and charts.
+
+Under the hood:
+- Next.js 16 App Router: server components read the trip, and server actions write it.
+- Every action checks the caller's membership and role, and validates its input with zod.
+- PostgreSQL through Drizzle stores the data.
+- Writes publish an event that open pages receive over SSE.
+
+### Assumptions
+- **One currency per trip.** Expenses in another currency are converted at a rate entered or fetched when they're added, and stored with the original amount.
+- **Days are calendar days in the trip's time zone.** A person shares an expense if its date falls inside their active window. Join and leave days are inclusive ("leaves after Day 5" means they still share Day 5).
+- **An expense belongs to one day.** Advance bookings are dated to the day they are *for* (a hotel to its check-in day), so they're split among the people on the trip that day, not on the day they were paid. Someone who joins later can be included explicitly.
+- **The admin is trusted** to fix join and leave days and to include someone outside their window explicitly. Every change is recorded in the activity feed.
+- **Payments between friends happen outside the app** (UPI, cash). The app records them and adjusts balances; it doesn't move money.
+- **Small groups.** The fewest-payments search is exact for up to 18 people with non-zero balances, and falls back to greedy matching above that.
+- **Guests are welcome.** Anyone can use the app with just a name. Google sign-in is optional, for using it across devices.
 
 ---
 
@@ -127,6 +172,23 @@ Every item below is built, working, and was checked in the browser.
 
 ---
 
+## Trip assistant
+
+The trip's main page has a **Trip assistant** card with up to four next steps for the person looking at it, most urgent first. It is a deterministic rules engine ([`src/lib/assistant.ts`](src/lib/assistant.ts), 19 tests in [`assistant.test.ts`](src/lib/assistant.test.ts)). It takes no AI calls and reads every amount from the ledger, so it always agrees with the Balances page.
+
+| Situation (context it reads) | What it says |
+|---|---|
+| You owe someone in the settle-up plan | "Pay Riya ₹500". Ranked first if that person's last day is today or tomorrow |
+| Someone owes you | "Karan owes you ₹200". A warning if Karan leaves after today or tomorrow |
+| (Admin) a leaver still owes or is owed money between other people | "Karan leaves after today and still owes ₹200" |
+| Shared bills keep coming | "Neha should pay for the next shared bill": the person *active today* who owes the group most, so the next payment evens things out without a transfer |
+| Budget set, trip under way | Daily allowance left, or "95% of the budget is gone with 2 days left" when spending runs 15 points ahead of the days elapsed; "₹5,000 over budget" |
+| Trip dates are over but it's still open | "The trip is over — close it" (admins get the button) |
+| Before the trip starts | "Starts in 3 days — add advance bookings" |
+| Route gaps | "How are you getting to Ajmer?" / "Udaipur has no arrival time" |
+| Only the organiser so far | "Invite your group" |
+| Trip closed | Payments still to settle, or "Everyone is square" |
+
 ## AI stop ideas
 
 PDF §9 step 8 asks the app to suggest places to visit and local food for each stop. Open **✨ Ideas** on any stop card (or "Ideas for this stop" in its ⋮ menu).
@@ -221,11 +283,11 @@ Useful scripts:
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server (`output: "standalone"`, ready for a container) |
-| `npm test` | Money-engine unit tests |
+| `npm test` | Unit tests (money engine, trip assistant, AI-ideas helpers) |
 | `npm run typecheck` · `npm run lint` | Type checks and lint |
 | `npm run db:migrate` · `npm run db:studio` | Apply migrations · browse the database |
 | `node scripts/screenshots.mjs docs/screenshots http://localhost:3000` | Re-take the README screenshots (needs Chrome and a running app) |
-| `node scripts/demo-video.mjs docs/demo/tripsplit-demo.webm http://localhost:3000 <ffmpeg>` | Re-record the demo video (needs Chrome, ffmpeg with VP9, and a running app; it adds an expense to a fresh demo copy and closes it) |
+| `node scripts/demo-video.mjs <out.webm> http://localhost:3000 <ffmpeg>` | Re-record the demo video (needs Chrome, ffmpeg with VP9, and a running app; it adds an expense to a fresh demo copy and closes it) |
 
 ### Environment variables
 

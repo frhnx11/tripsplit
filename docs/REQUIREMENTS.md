@@ -1,6 +1,6 @@
 # TripSplit — requirements checklist
 
-This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line by line.
+This lists every requirement from the TripSplit problem statement (GDG IIT Patna × Hack2Skill PDF, kept out of the repository for size), line by line.
 
 **Status key**
 - ☑ built and verified
@@ -128,7 +128,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 | 8.1 | Deployed URL; main flow accessible to evaluators; pre-filled demo trip | ☑ | https://tripsplit-app.azurewebsites.net/demo | Opened a fresh demo copy on the live site in one click with no account; all five demo stops' AI ideas are cached there and open in 0.5 s |
 | 8.2 | README: overview, features, tech stack, setup, env vars, late-joiner + settlement logic, extras list, screenshots | ☑ | `README.md`, `docs/screenshots/` | Every section present; screenshots captured from the production build |
 | 8.2b | `.env.example` | ☑ | `.env.example` | Lists every variable the app reads, with no values |
-| 8.3 | (Optional) 2-min demo video | ☑ | `docs/demo/tripsplit-demo.webm` (1 min 30 s, captioned, no audio), `scripts/demo-video.mjs` | Recorded from the production build: landing → one-click demo → route → add an expense → balances + Neha's "why" → day-by-day replay → people → close trip → final report. Sampled frames checked by eye; the expense it adds was confirmed saved in the database |
+| 8.3 | (Optional) 2-min demo video | ☑ | [`tripsplit-demo.webm`](https://github.com/frhnx11/tripsplit/releases/download/v1.0/tripsplit-demo.webm) release asset (1 min 30 s, captioned, no audio), `scripts/demo-video.mjs` | Recorded from the production build: landing → one-click demo → route → add an expense → balances + Neha's "why" → day-by-day replay → people → close trip → final report. Sampled frames checked by eye; the expense it adds was confirmed saved in the database |
 
 ## §9 Sample scenario (must work exactly as written)
 Walked through end to end in the browser. Aman was in one session, and Riya, Karan and Neha in a second one. Trip `Rajasthan Trip`, 5–10 Dec; today is Day 4.

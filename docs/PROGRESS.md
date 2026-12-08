@@ -101,7 +101,7 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
 ### Docs
 - `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
 - `docs/REQUIREMENTS.md`: every line is ☑ except the owner-excluded items.
-- Demo video (PDF §8.3): `docs/demo/tripsplit-demo.webm`, 90 seconds, captioned, recorded from the production build by `scripts/demo-video.mjs`. Sampled frames reviewed by eye.
+- Demo video (PDF §8.3): the `tripsplit-demo.webm` release asset (moved out of the repository on 8 Dec to stay under the 10 MB limit), 90 seconds, captioned, recorded from the production build by `scripts/demo-video.mjs`. Sampled frames reviewed by eye.
 
 ### Commits
 Local only, never pushed. The secrets scan of the tree and the full history is clean.
