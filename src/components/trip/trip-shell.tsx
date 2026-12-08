@@ -88,6 +88,9 @@ export function TripShell({ children }: { children: React.ReactNode }) {
   const isActive = (item: (typeof nav)[number]) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href);
   const mobileTabs = [nav[0], nav[1], null, nav[2], nav[3]];
+  // Pages from the "More" menu (no bottom-bar tab) go back to the trip, not out of it.
+  const inMoreMenu = nav.slice(4).some(isActive);
+  const back = inMoreMenu ? { href: nav[0].href, label: "Back to trip" } : { href: "/trips", label: "All trips" };
 
   return (
     <div className="flex min-h-dvh">
@@ -151,8 +154,9 @@ export function TripShell({ children }: { children: React.ReactNode }) {
         {/* Mobile / tablet top bar */}
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b-2 border-ink bg-cream/95 px-3 py-2 backdrop-blur lg:hidden">
           <Link
-            href="/trips"
-            aria-label="All trips"
+            href={back.href}
+            aria-label={back.label}
+            title={back.label}
             className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper"
           >
             <ChevronLeft className="size-5" />
