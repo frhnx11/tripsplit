@@ -61,4 +61,4 @@ without exploit details and ask for a private contact.
   - Deploys sign in with Azure AD; FTP and password publishing are disabled.
 - **What reaches Anthropic:** only stop names, coordinates and the trip's first and last stop names, never people or amounts.
 - The privacy page ([`/privacy`](src/app/privacy/page.tsx)) lists everything that is stored.
-- **Dependencies:** `npm audit --omit=dev` reports 0 known vulnerabilities (8 Dec 2026). CI checks every push.
+- **Dependencies:** `npm audit --omit=dev` reports 0 known vulnerabilities (8 Dec 2026). CI runs lint, type checks, tests and the build on every push.

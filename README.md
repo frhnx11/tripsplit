@@ -265,6 +265,16 @@ Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checke
 
 ---
 
+## Quality
+
+| Area              | What's in place                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Tests**         | 97 unit tests (`npm test`) on all the logic that decides anything: splits, rounding, late joiners, settle-up, currency conversion, the trip assistant, rate limiting, input validation.                                                          |
+| **CI**            | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the format check, lint, type check, tests and production build on every push.                                                                                                        |
+| **Security**      | See [`SECURITY.md`](SECURITY.md): server-side membership checks on every action, zod validation, rate limits, security headers, no secrets in the repo.                                                                                          |
+| **Accessibility** | axe-core reports no violations on any page. The app also has a skip link, labelled controls, keyboard-usable sheets and menus, charts backed by tables, and colour never used alone.                                                             |
+| **Efficiency**    | One parallel query batch per trip page. Indexes on every trip-scoped table. The map and charts load only on the pages that use them. AI ideas are cached per place for 30 days. The database closes idle connections, so it can sleep when idle. |
+
 ## Tech stack
 
 - **Framework:** Next.js 16 (App Router, Server Actions, Turbopack) · React 19 · TypeScript.
@@ -274,7 +284,7 @@ Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checke
 - **Charts:** Recharts. **Map:** Leaflet + react-leaflet with OpenStreetMap tiles. **Place search:** Photon (komoot).
 - **Realtime:** Server-Sent Events (Postgres LISTEN/NOTIFY across instances, optional).
 - **AI:** Claude Opus 5.5 via the Anthropic TypeScript SDK (`@anthropic-ai/sdk`) with structured outputs, for stop ideas only.
-- **Testing:** Vitest for the money engine and the AI-ideas helpers (43 tests), with ESLint and Prettier.
+- **Testing:** Vitest, 97 unit tests across 8 files: money engine, trip assistant, rate limiter, input validation, formatting, travel estimates, AI-ideas helpers. ESLint and Prettier; GitHub Actions CI.
 
 ## Setup
 
@@ -370,7 +380,9 @@ drizzle/               SQL migrations
 infra/azure/           provision.sh: the Azure web app and its settings, re-runnable
 neon.ts                Neon project config (neon init)
 scripts/azure/         package, deploy and startup scripts, migration runner
-docs/                  problem statement, requirements checklist, design system, progress log, screenshots, demo video
+.github/workflows/      CI: format, lint, types, tests, build
+SECURITY.md            how the app is secured
+docs/                  requirements checklist, design system, progress log, screenshots
 ```
 
 ## Open-source libraries and boilerplate (declared per PDF §10)
