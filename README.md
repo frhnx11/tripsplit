@@ -54,6 +54,7 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expen
 - **Travel mode per leg:** car/cab, bus, train, flight, bike/two-wheeler, walking, ferry or other. You can change it at any time for any single leg.
 - **Stop details:** planned arrival and departure (in the trip's time zone), how long you stay, and notes.
 - **Place search:** suggestions are biased toward the region of your trip, so "Pushkar" means Rajasthan.
+- **AI ideas per stop (§9 step 8):** places to visit and local food for every stop, suggested by Claude. See [AI stop ideas](#ai-stop-ideas) below.
 
 ### Expenses (PDF §4.3)
 - **Entry in a few taps:**
@@ -104,6 +105,7 @@ Every item below is built, working, and was checked in the browser.
 
 | Feature | What it does |
 |---|---|
+| **AI stop ideas** | ✨ **Ideas** on every stop: about 5 places to visit and 5 local foods from Claude, each with why it's worth it, a practical tip, a rough price level, an **Open in Maps** link to check it, and **Add to notes**, which puts it in the stop's notes for the whole group. See [AI stop ideas](#ai-stop-ideas). |
 | **Route map** | Leaflet + OpenStreetMap map of the stops with numbered pins and the route line. It updates live. Stops it can't place are listed with a "Find on map" button. |
 | **Travel-time estimates per leg** | Distance, plus a duration estimate for the chosen mode. You can type the real duration instead; the estimate is used when it's left blank. |
 | **UPI settle-up** | People can add their UPI ID. The settle-up screen offers a UPI deep link and a **QR code** for the exact amount, partial payments, and "mark paid" with a history. |
@@ -123,7 +125,24 @@ Every item below is built, working, and was checked in the browser.
 | **One-click demo trip** | `/demo`, with your own fresh copy of the §9 scenario. |
 | **Guest sign-in** | Sign in with just a name, no account needed (60-day session). Google sign-in also works. |
 
-> AI features (place and food suggestions from PDF §9 step 8) are planned next and are not part of this build.
+---
+
+## AI stop ideas
+
+PDF §9 step 8 asks the app to suggest places to visit and local food for each stop. Open **✨ Ideas** on any stop card (or "Ideas for this stop" in its ⋮ menu).
+
+**What it shows:** a one-line intro to the place, then two tabs, **Places to visit** and **Local food**. Each idea has the area (or, for food, where to try it), why it's worth it, a practical tip, and a rough price level (Free / Cheap / Mid-range / Pricey). **Open in Maps** searches Google Maps so people can check a suggestion is real. **Add to notes** appends a one-line bullet to the stop's notes; everyone on the trip sees it live, and it appears in the activity feed.
+
+**How it works** ([`src/server/ideas.ts`](src/server/ideas.ts), [`src/lib/ideas.ts`](src/lib/ideas.ts)):
+- **Model:** Claude Opus 5.5 through the official Anthropic SDK, at low effort, with **structured outputs**: the API returns JSON that matches a fixed schema, and the server validates and tidies it again (trims, removes duplicates, caps each tab at 6).
+- **Honest when unsure:** the model is told to suggest only real places it is confident about. For a stop it doesn't know (a private farm, a typo) it returns nothing, and the app says so instead of showing made-up places.
+- **What is sent to Anthropic:** only the stop's name, its coordinates, and the names of the trip's first and last stops (to tell same-named places apart). Never people's names, notes, amounts or expenses.
+- **Shared cache:** results are stored per place (normalised name + coordinates rounded to ~11 km) for 30 days, so the same place on any trip opens instantly at no cost. Every copy of the demo trip reuses the five Rajasthan stops. Renaming a stop gets fresh ideas.
+- **Limits:** 20 new lookups per person per day and 300 for the whole site. **Refresh** is allowed once ideas are more than 10 minutes old. Concurrent requests for the same place share one call.
+- **Never money:** the AI code never reads or writes expenses, balances or settlements. Price levels are display text only.
+- **Cost:** a fresh lookup uses about 1,000 input and 1,000 output tokens (≈ $0.025). Cached lookups are free.
+
+**When it fails:** the rest of the app is unaffected. With no `ANTHROPIC_API_KEY` the sheet says AI ideas aren't set up; a rejected key, a timeout (45 s), an unreachable service or a reached limit each show a clear message. If ideas were saved for that place before, they are still shown, with a note saying why they weren't refreshed.
 
 ---
 
@@ -171,7 +190,8 @@ Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checke
 - **UI:** Tailwind CSS v4 · shadcn/ui component structure on Base UI primitives · lucide icons · Bricolage Grotesque (Google Fonts via `next/font`).
 - **Charts:** Recharts. **Map:** Leaflet + react-leaflet with OpenStreetMap tiles. **Place search:** Photon (komoot).
 - **Realtime:** Server-Sent Events + Postgres LISTEN/NOTIFY.
-- **Testing:** Vitest for the money engine (32 tests), with ESLint and Prettier.
+- **AI:** Claude Opus 5.5 via the Anthropic TypeScript SDK (`@anthropic-ai/sdk`) with structured outputs, for stop ideas only.
+- **Testing:** Vitest for the money engine and the AI-ideas helpers (43 tests), with ESLint and Prettier.
 
 ## Setup
 
@@ -214,19 +234,20 @@ Useful scripts:
 | `DATABASE_URL` | yes | PostgreSQL connection string. |
 | `AUTH_SECRET` | yes | Secret for signing sessions (`npx auth secret`). |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Google OAuth client. Without them the Google button is hidden and guest sign-in still works. Redirect URI: `<site>/api/auth/callback/google`. |
-| `GEMINI_API_KEY` | no | Reserved for the upcoming AI suggestions. Nothing uses it yet. |
+| `ANTHROPIC_API_KEY` | no | Claude API key for AI stop ideas. Without it the Ideas sheet says AI ideas aren't set up; everything else works. |
 | `NEXT_PUBLIC_APP_URL` | no | Public base URL of the deployment. |
 
 No secrets are committed. `.env*` files are git-ignored except `.env.example`.
 
 ### External services and failures
-All external services are keyless and optional. The core app (trips, expenses, balances, settlement) never depends on them.
+All external services are optional, and only Claude needs a key. The core app (trips, expenses, balances, settlement) never depends on them.
 
 | Service | Used for | If it fails |
 |---|---|---|
 | OpenStreetMap tiles | Map background | The map shows a blank background; pins, route and everything else keep working. |
 | Photon (komoot) | Place suggestions and coordinates | Suggestions don't appear and the field is plain text. Stops save without a pin and can be placed later ("Find on map"). Lookups time out after 2.5 s and never block a save. |
 | Frankfurter (ECB rates) | Suggested exchange rate | The form says the rate couldn't be fetched and you type it in. |
+| Anthropic (Claude) | AI stop ideas | The Ideas sheet explains what went wrong (not set up, key rejected, timed out, unreachable, daily limit) and shows previously saved ideas when there are any. Nothing else is affected. |
 | Google OAuth | Sign-in | Guest sign-in still works. |
 
 ## Project structure
@@ -236,7 +257,7 @@ src/
   app/                 routes: landing, /signin, /demo, /join/[code], /trips, /t/[tripId]/*, /privacy, /offline, API routes
   components/trip/     trip screens (overview, route, expenses, balances, insights, people, settings) and sheets
   lib/money/           deterministic money engine + tests (split, allocate, balances, settle, fx, analysis)
-  server/              server actions, auth/session guards, realtime, geocoding, demo seed
+  server/              server actions, auth/session guards, realtime, geocoding, AI stop ideas, demo seed
   db/                  Drizzle schema and client
 drizzle/               SQL migrations
 docs/                  problem statement, requirements checklist, design system, progress log, screenshots, demo video
@@ -256,7 +277,7 @@ docs/                  problem statement, requirements checklist, design system,
 - dnd-kit (`@dnd-kit/core`, `sortable`, `modifiers`, `utilities`)
 - fractional-indexing · qrcode.react · sonner
 - zod · date-fns · `@date-fns/tz` · nanoid · server-only
-- `@google/genai` (installed for the upcoming AI step)
+- `@anthropic-ai/sdk` (Claude, for AI stop ideas)
 
 **Development tools:**
 - TypeScript · ESLint (`eslint-config-next`)

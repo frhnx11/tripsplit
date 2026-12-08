@@ -307,6 +307,36 @@ export const activities = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* AI stop ideas (suggestions only — never money)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Places-to-visit and local-food ideas for a place, shared by every trip that
+ * stops there. Keyed by normalised name + rounded coordinates (see placeKey).
+ */
+export const placeIdeas = pgTable("place_idea", {
+  placeKey: text().primaryKey(),
+  label: text().notNull(),
+  /** `Ideas` from src/lib/ideas.ts, validated before it is stored. */
+  data: jsonb().notNull(),
+  model: text().notNull(),
+  createdAt: createdAt(),
+});
+
+/** One row per real call to the AI model, for the daily per-user and global caps. */
+export const ideaRequests = pgTable(
+  "idea_request",
+  {
+    id: id(),
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    placeKey: text().notNull(),
+    ok: boolean().notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("idea_request_user_idx").on(t.userId, t.createdAt), index("idea_request_time_idx").on(t.createdAt)],
+);
+
+/* ------------------------------------------------------------------ */
 /* Relations                                                           */
 /* ------------------------------------------------------------------ */
 

@@ -28,6 +28,7 @@ import {
   MoreVertical,
   Pencil,
   Plus,
+  Sparkles,
   StickyNote,
   Trash2,
 } from "lucide-react";
@@ -51,6 +52,7 @@ import type { StopView } from "@/server/trip-data";
 import { cn } from "cn";
 import { PageHeader } from "../bits";
 import { useTrip } from "../trip-provider";
+import { IdeasSheet } from "./ideas-sheet";
 import { LegSheet } from "./leg-sheet";
 import { RouteMap } from "./route-map";
 import { StopSheet, type StopSheetTarget } from "./stop-sheet";
@@ -136,6 +138,7 @@ function StopCard({
   index,
   count,
   onEdit,
+  onIdeas,
   onDelete,
   onMove,
   disabled,
@@ -144,6 +147,7 @@ function StopCard({
   index: number;
   count: number;
   onEdit: () => void;
+  onIdeas: () => void;
   onDelete: () => void;
   onMove: (dir: -1 | 1) => void;
   disabled: boolean;
@@ -178,44 +182,54 @@ function StopCard({
         >
           {index + 1}
         </span>
-        <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left" disabled={disabled}>
-          <span className="flex flex-wrap items-center gap-x-2">
-            <span className="text-lg leading-tight font-extrabold">{stop.name}</span>
-            {isEnd && (
-              <span className="text-[10px] font-extrabold tracking-wider text-muted-foreground uppercase">
-                {index === 0 ? "start" : "end"}
-              </span>
-            )}
-          </span>
-          <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-semibold text-muted-foreground">
-            {stop.arriveAt && (
-              <span className="inline-flex items-center gap-1">
-                <CalendarClock className="size-3.5" />
-                {index === 0 ? "Leave" : "Arrive"} {formatInstant(stop.arriveAt, trip.timezone)}
-              </span>
-            )}
-            {!stop.arriveAt && stop.departAt && (
-              <span className="inline-flex items-center gap-1">
-                <CalendarClock className="size-3.5" />
-                Leave {formatInstant(stop.departAt, trip.timezone)}
-              </span>
-            )}
-            {stay && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-3.5" />
-                Stay {stay}
-              </span>
-            )}
-            {!stop.arriveAt && !stop.departAt && !stay && !disabled && <span>Tap to add times, stay and notes</span>}
-          </span>
-          {stop.notes && (
-            <span className="mt-1.5 flex items-start gap-1 text-sm font-medium">
-              <StickyNote className="mt-0.5 size-3.5 shrink-0 opacity-60" />
-              <span className="line-clamp-2">{stop.notes}</span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <button type="button" onClick={onEdit} className="w-full min-w-0 text-left" disabled={disabled}>
+            <span className="flex flex-wrap items-center gap-x-2">
+              <span className="text-lg leading-tight font-extrabold">{stop.name}</span>
+              {isEnd && (
+                <span className="text-[10px] font-extrabold tracking-wider text-muted-foreground uppercase">
+                  {index === 0 ? "start" : "end"}
+                </span>
+              )}
             </span>
-          )}
-          {arriveDay && <span className="sr-only">{arriveDay}</span>}
-        </button>
+            <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+              {stop.arriveAt && (
+                <span className="inline-flex items-center gap-1">
+                  <CalendarClock className="size-3.5" />
+                  {index === 0 ? "Leave" : "Arrive"} {formatInstant(stop.arriveAt, trip.timezone)}
+                </span>
+              )}
+              {!stop.arriveAt && stop.departAt && (
+                <span className="inline-flex items-center gap-1">
+                  <CalendarClock className="size-3.5" />
+                  Leave {formatInstant(stop.departAt, trip.timezone)}
+                </span>
+              )}
+              {stay && (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3.5" />
+                  Stay {stay}
+                </span>
+              )}
+              {!stop.arriveAt && !stop.departAt && !stay && !disabled && <span>{stop.notes ? "Tap to add times and stay" : "Tap to add times, stay and notes"}</span>}
+            </span>
+            {stop.notes && (
+              <span className="mt-1.5 flex items-start gap-1 text-sm font-medium">
+                <StickyNote className="mt-0.5 size-3.5 shrink-0 opacity-60" />
+                <span className="line-clamp-2">{stop.notes}</span>
+              </span>
+            )}
+            {arriveDay && <span className="sr-only">{arriveDay}</span>}
+          </button>
+          <button
+            type="button"
+            onClick={onIdeas}
+            aria-label={`Ideas for ${stop.name}: places to visit and local food`}
+            className="press inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-cream px-2.5 py-1 text-xs font-bold"
+          >
+            <Sparkles className="size-3.5 text-tangerine" aria-hidden /> Ideas · places &amp; food
+          </button>
+        </div>
         {!disabled && (
           <div className="flex shrink-0 items-center">
             <DropdownMenu>
@@ -233,6 +247,9 @@ function StopCard({
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem onClick={onEdit}>
                   <Pencil /> Edit stop
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onIdeas}>
+                  <Sparkles /> Ideas for this stop
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onMove(-1)} disabled={index === 0}>
                   <ArrowUp /> Move up
@@ -271,6 +288,7 @@ export function RoutePlanner() {
   const [pendingMove, startMove] = React.useTransition();
   const [stopTarget, setStopTarget] = React.useState<StopSheetTarget>(null);
   const [legStopId, setLegStopId] = React.useState<string | null>(null);
+  const [ideasStopId, setIdeasStopId] = React.useState<string | null>(null);
   const [deleting, setDeleting] = React.useState<StopView | null>(null);
 
   // Server data wins whenever it changes (someone else edited, or our save landed).
@@ -376,6 +394,7 @@ export function RoutePlanner() {
                       count={stops.length}
                       disabled={disabled}
                       onEdit={() => setStopTarget({ kind: "edit", stopId: s.id })}
+                      onIdeas={() => setIdeasStopId(s.id)}
                       onDelete={() => setDeleting(s)}
                       onMove={(dir) => move(s.id, dir)}
                     />
@@ -411,6 +430,7 @@ export function RoutePlanner() {
 
       <StopSheet target={stopTarget} onClose={() => setStopTarget(null)} />
       <LegSheet stopId={legStopId} onClose={() => setLegStopId(null)} />
+      <IdeasSheet stopId={ideasStopId} onClose={() => setIdeasStopId(null)} />
       <ConfirmSheet
         open={Boolean(deleting)}
         onOpenChange={(o) => !o && setDeleting(null)}

@@ -46,6 +46,11 @@ export default async function PrivacyPage() {
               Photon / OpenStreetMap, to look up place names you type for stops (only the place name is sent), and
               OpenStreetMap map tiles to draw the route map.
             </li>
+            <li>
+              Anthropic (Claude), to suggest places to visit and local food when you open Ideas on a stop. Only the
+              stop&apos;s name, its location and the names of the trip&apos;s first and last stops are sent — never
+              people&apos;s names, notes or money. Suggestions are saved and reused for the same place on other trips.
+            </li>
             <li>The cloud host and database that run the app.</li>
           </ul>
 

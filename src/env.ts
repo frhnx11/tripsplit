@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /**
  * Server-side environment, validated once at startup.
- * Optional keys (Google OAuth, Gemini) let the core app run without them.
+ * Optional keys (Google OAuth, Anthropic) let the core app run without them.
  */
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -11,7 +11,8 @@ const schema = z.object({
   AUTH_SECRET: z.string().optional(),
   AUTH_GOOGLE_ID: z.string().optional(),
   AUTH_GOOGLE_SECRET: z.string().optional(),
-  GEMINI_API_KEY: z.string().optional(),
+  /** Claude, for AI stop ideas. Without it the Ideas sheet says it isn't set up. */
+  ANTHROPIC_API_KEY: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
 });
 

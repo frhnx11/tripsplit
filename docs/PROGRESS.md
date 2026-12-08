@@ -4,12 +4,11 @@ This log records what's done, how it was verified, the decisions taken, and what
 Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 
 ## Needs you
-- **AI features (Gemini):**
-  - PDF §9 step 8: places to visit and local food suggestions.
-  - `@google/genai` is installed and `GEMINI_API_KEY` is in `.env.local`. Nothing calls them yet.
 - **Azure deployment:** the production build passes and uses `output: "standalone"`, ready for a container or App Service.
-  - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` there.
-  - Run `npm run db:migrate` against the Azure database.
+  - Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `ANTHROPIC_API_KEY` there.
+  - Run `npm run db:migrate` against the Azure database (it now includes `0002_ai_ideas`).
+  - Open Ideas once on each demo stop after deploying, so judges get them instantly (the local cache doesn't travel).
+- **`GEMINI_API_KEY`** in `.env.local` is no longer used and can be deleted.
 - **Google OAuth, after deploying:**
   - Add the Azure URL as an authorised origin.
   - Add the redirect `<site>/api/auth/callback/google`.
@@ -17,6 +16,11 @@ Times are IST, 8 Dec 2026. The deadline is 18:00 today.
 - **After deploying:** re-run the §5 checks on the live URL (PDF §10.4).
 
 ## Decisions
+- **AI stop ideas (built together, 8 Dec):**
+  - Provider: Claude (owner's Anthropic key), model Claude Opus 5.5 at low effort with structured outputs. Free for users, no pricing UI; the PDF asks for none.
+  - One call returns both tabs. Results are cached per place for 30 days and shared across trips. 20 new lookups per person per day, 300 site-wide.
+  - Only the stop name, coordinates and the trip's first/last stop names are sent. Never money or people.
+  - An empty answer for an unknown place is cached and shown honestly instead of retried.
 - **Join/leave rule:** a person shares costs from their join day through their last day, both inclusive. Days are calendar days in the trip's time zone (default Asia/Kolkata).
 - **"Auto" participants:**
   - An expense split equally with no custom selection is shared by *everyone on the trip that day*.
@@ -74,6 +78,12 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
   - keyboard and mouse drag reorder on the route, saved across a reload
   - a non-admin sees read-only settings (the currency select now looks disabled like the other fields)
   - the balances slider at Day 2 matches the §9 numbers by hand
+- **AI stop ideas (8 Dec, with the owner):**
+  - Real Claude results for Jaipur, Panaji, Delhi, Ajmer, Pushkar and Udaipur (≈ 11–15 s, ≈ 1,000 in / 1,000 out tokens each). All five demo stops are cached locally.
+  - A second session opened Jaipur from the cache in 16 ms. Jay's "Add to notes" showed up on Neha's page live. A closed trip shows ideas without Add to notes.
+  - A made-up stop got "No reliable ideas" rather than invented places.
+  - No key, an invalid key, an unreachable endpoint and a zero daily cap each gave a clear message; cached ideas still opened; the rest of the app was unaffected.
+  - Phone width: no overflow in the sheet or on the stop cards.
 
 ### Docs
 - `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
@@ -84,8 +94,8 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
 Local only, never pushed. The secrets scan of the tree and the full history is clean.
 
 ## Final summary
-Every requirement in `docs/REQUIREMENTS.md` is built and verified, except the items the owner excluded: AI suggestions and Azure deployment. Everything that needs a live URL (the public URL itself and the live re-check of §5) is part of the deployment. The optional demo video is done. Checks at the final commit:
-- `npm run typecheck`, `npm run lint` and `npm test` (32 passing) are clean.
+Every requirement in `docs/REQUIREMENTS.md` is built and verified, except the Azure deployment the owner excluded. Everything that needs a live URL (the public URL itself and the live re-check of §5) is part of the deployment. The AI stop ideas (§9 step 8) were added on 8 Dec with the owner. The optional demo video is done. Checks at the final commit:
+- `npm run typecheck`, `npm run lint` and `npm test` (43 passing) are clean.
 - `npm run build` succeeds, and the production server was run and clicked through.
 
 Fixes made in the last pass:
@@ -97,4 +107,4 @@ Fixes made in the last pass:
 - The undo toast lasts 10 seconds.
 - Unused packages were removed.
 
-Next, together: Gemini suggestions (PDF §9.8), then deploy to Azure and re-run the §5 checks on the live URL.
+Next, together: deploy to Azure, then re-run the §5 checks on the live URL.

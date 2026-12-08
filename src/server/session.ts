@@ -50,7 +50,14 @@ export const getTripAccess = cache(async (tripId: string) => {
 export class ActionError extends Error {
   constructor(
     message: string,
-    readonly code: "unauthorized" | "forbidden" | "not_found" | "conflict" | "invalid" | "closed" = "invalid",
+    readonly code:
+      | "unauthorized"
+      | "forbidden"
+      | "not_found"
+      | "conflict"
+      | "invalid"
+      | "closed"
+      | "unavailable" = "invalid",
   ) {
     super(message);
   }

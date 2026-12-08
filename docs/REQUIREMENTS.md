@@ -4,7 +4,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 
 **Status key**
 - ☑ built and verified
-- — excluded by the owner, to be done together later: AI/LLM features and Azure deployment. Anything that needs a live URL (4.7.1, the deployed part of 3.5 and 8.1, the live recheck in 10.4) is part of the Azure deployment.
+- — excluded by the owner, to be done together later: Azure deployment (the AI features were built together on 8 Dec). Anything that needs a live URL (4.7.1, the deployed part of 3.5 and 8.1, the live recheck in 10.4) is part of the Azure deployment.
 
 **Columns:** "Where" points at the code. "Verified" says how it was checked.
 
@@ -13,7 +13,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 - They used two separate cookie jars, `localhost` and `127.0.0.1`, to act as different people at the same time.
 - Phone layouts were checked at 390 px.
 
-**Automated checks:** `npm test` (32 money-engine tests), `npm run typecheck`, `npm run lint` and `npm run build` all pass.
+**Automated checks:** `npm test` (43 tests: 32 money engine, 11 AI-ideas helpers), `npm run typecheck`, `npm run lint` and `npm run build` all pass.
 
 ## §3 Objectives
 | # | Requirement | Status | Where | Verified |
@@ -112,14 +112,15 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 | 6.13 | Undo delete | ☑ | soft delete + 10 s toast | Deleted then restored "Ira's ticket" |
 | 6.14 | Getting-started checklist | ☑ | `GettingStarted` in overview | New Goa trip showed 0 of 3; disappears when all are done |
 | 6.15 | One-click pre-filled demo trip | ☑ | `/demo`, `src/server/demo.ts` | Fresh copy opens in one click; used for the README screenshots |
+| 6.16 | AI stop ideas (places to visit + local food) | ☑ | `src/server/ideas.ts`, `src/server/actions/ideas.ts`, `ideas-sheet.tsx`, tables `place_idea` / `idea_request` | Real Claude results for Jaipur, Panaji, Delhi, Ajmer, Pushkar, Udaipur; second session opened Jaipur from the cache in 16 ms; Jay's "Add to notes" appeared live on Neha's page; closed trip hides Add to notes; made-up stop "Zxqvw cousins farm" got an honest "No reliable ideas" instead of invented places; 390 px layout has no overflow |
 
 ## §7 Technical guidelines
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
 | 7.1 | Database for persistence | ☑ | PostgreSQL + Drizzle, `drizzle/` migrations | Migrations applied; all data survives restarts |
 | 7.2 | API keys not committed; env vars + `.env.example` | ☑ | `.gitignore` (`.env*`, `client_secret*.json`), `.env.example` | Staged diffs grepped for secrets before every commit; the OAuth JSON lives outside the repo |
-| 7.3 | Money logic deterministic code, not LLM | ☑ | `src/lib/money` | 32 unit tests; BigInt FX; server recomputes converted amounts |
-| 7.4 | External API failures handled gracefully; core keeps working | ☑ | `server/geocode.ts` (2.5 s timeout, never throws), `place-input.tsx`, `/api/fx` (3 s timeout, 503 + manual rate) | In the browser with the FX and Photon requests forced to fail: manual rate saved correctly; stop saved without suggestions; unfindable place saved without a pin |
+| 7.3 | Money logic deterministic code, not LLM; an LLM only for suggestions | ☑ | `src/lib/money`; Claude only in `src/server/ideas.ts` | 32 unit tests; BigInt FX; server recomputes converted amounts. The AI path never reads or writes expenses, balances or settlements; price levels are text only |
+| 7.4 | External API failures handled gracefully; core keeps working | ☑ | `server/geocode.ts` (2.5 s timeout, never throws), `place-input.tsx`, `/api/fx` (3 s timeout, 503 + manual rate) | In the browser with the FX and Photon requests forced to fail: manual rate saved correctly; stop saved without suggestions; unfindable place saved without a pin. Claude: dev server run with no key ("AI ideas aren't set up"), an invalid key ("the AI key was rejected"), an unreachable endpoint ("Couldn't reach the AI service") and the daily cap set to 0 ("You've used today's AI ideas"; Refresh kept the saved ideas with a banner). Cached ideas still opened with no key |
 
 ## §8 Deliverables
 | # | Requirement | Status | Where | Verified |
@@ -141,7 +142,7 @@ Walked through end to end in the browser. Aman was in one session, and Riya, Kar
 | 9.5 | Day 3: add Ajmer between Jaipur and Pushkar; route updates for everyone | ☑ | Inserted; Karan's session updated live; Jaipur→Ajmer and Ajmer→Pushkar both by cab |
 | 9.6 | Day 4: Neha joins via link; join date recorded | ☑ | Joined Day 4 (today); "not involved" in dinner and hotel |
 | 9.7 | Karan pays ₹1,200 scooter Day 4 among four; Neha not charged for dinner or hotel | ☑ | ₹300 each; Neha's balance −₹300 (share ₹300 only) |
-| 9.8 | (Extra) travel times / map | ☑ | Map and per-leg estimates shown. AI places/food suggestions: — (excluded, next step) |
+| 9.8 | (Extra) travel times, places to visit and local food for each stop, or route on a map | ☑ | Map and per-leg estimates shown. ✨ Ideas on every stop: Claude suggested Amber Fort, Hawa Mahal… and dal baati churma, Rawat's pyaaz kachori… for Jaipur; all five demo stops cached so the demo opens them instantly |
 | 9.9 | Day 6 admin closes; totals, per-person, category + day charts, minimised settlement | ☑ | Closed: ₹12,600 total; per-person, category, day and paid-vs-consumed charts; 3 payments |
 
 ## §10 Rules
