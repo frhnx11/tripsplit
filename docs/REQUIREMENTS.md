@@ -33,7 +33,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 | 4.1.3 | Join an ongoing trip any time; system records join date/time | ☑ | `joinTrip` (`joinedAt`, `activeFrom`) | Neha joined on Day 4 (default = today); "joined Day 4" shown everywhere; activity "shares costs from Day 4" |
 | 4.1.4 | Mark people left/inactive from a point; not charged for later expenses | ☑ | `setMemberLeft` (`activeUntil`) + engine | Karan marked left after Day 5: not charged for Day 6 auto expenses; warning listing explicit splits that still include him |
 | 4.1.5 | Roles: Trip Admin (manages members + settings) and Member | ☑ | `member.role`, `assertMember({admin})` | Settings and people management admin-only on the server; Neha (member) sees "Only an admin can change trip settings.", every field disabled, no Save button |
-| 4.1.6 | Everyone sees the same data; changes visible to others (real-time bonus) | ☑ | SSE + LISTEN/NOTIFY, refresh on focus | Expense and stop changes appeared in the other session within a second, with "Neha edited Snacks" toasts |
+| 4.1.6 | Everyone sees the same data; changes visible to others (real-time bonus) | ☑ | SSE (LISTEN/NOTIFY between instances, optional), refresh on focus | Expense and stop changes appeared in the other session within a second, with "Neha edited Snacks" toasts |
 
 ## §4.2 Route planning
 | # | Requirement | Status | Where | Verified |
@@ -79,7 +79,7 @@ This lists every requirement from `docs/TripSplit-problem-statement.pdf`, line b
 ## §4.7 Deployment
 | # | Requirement | Status | Where | Verified |
 |---|---|---|---|---|
-| 4.7.1 | Live on a public URL with GitHub code linked | ☑ / — | https://tripsplit-app.azurewebsites.net (Azure App Service + Azure Database for PostgreSQL, `infra/azure/provision.sh`, `scripts/azure/deploy.sh`). GitHub link: — (the owner publishes the repository) | `/api/health` reports the deployed commit; demo, sign-in, realtime and AI ideas work on the live URL |
+| 4.7.1 | Live on a public URL with GitHub code linked | ☑ / — | https://tripsplit-app.azurewebsites.net (Azure App Service Free + Neon Postgres, `infra/azure/provision.sh`, `scripts/azure/deploy.sh`). GitHub link: — (the owner publishes the repository) | `/api/health` reports the deployed commit; demo, sign-in, realtime and AI ideas work on the live URL |
 
 ## §5 Edge cases
 | # | Scenario → expected | Status | Where | Verified |

@@ -11,7 +11,7 @@ It is built for the trips that break simple bill-splitters:
 > Built for **GDG IIT Patna × Hack2Skill — TripSplit**. Problem statement: [`docs/TripSplit-problem-statement.pdf`](docs/TripSplit-problem-statement.pdf).
 > Requirement-by-requirement checklist with how each was verified: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
-**Live:** <https://tripsplit-app.azurewebsites.net> (Azure App Service + Azure Database for PostgreSQL). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
+**Live:** <https://tripsplit-app.azurewebsites.net> (Azure App Service + Neon Postgres). **Try it:** open [`/demo`](https://tripsplit-app.azurewebsites.net/demo). One click signs you in as a guest and gives you your own copy of the pre-filled **Rajasthan Trip** from §9 of the problem statement:
 - Delhi → Jaipur → Ajmer → Pushkar → Udaipur
 - Aman, Riya and Karan, plus Neha, who joins on Day 4
 - 12 expenses, a budget, and UPI IDs
@@ -178,7 +178,7 @@ Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checke
 ### Concurrency (§5.7, §5.8)
 - **Versions:** trips, stops, expenses and people carry a version number. A save based on an old version is rejected and the editor sees "Someone else just changed this", with a button to load the latest.
 - **Stop order** uses **fractional indexing** (`COLLATE "C"` keys). Inserting a stop between two others writes one row and never renumbers the rest, so simultaneous inserts can't clobber each other.
-- **Live updates:** writes publish through Postgres `LISTEN/NOTIFY` to Server-Sent Events. This works across several server instances. Pages also refresh when the tab regains focus.
+- **Live updates:** every write is pushed to the trip's open pages over Server-Sent Events. Pages also refresh when the tab regains focus. With more than one server instance, set `REALTIME_FANOUT=postgres` so events travel between instances through Postgres `LISTEN/NOTIFY`.
 
 ---
 
@@ -189,7 +189,7 @@ Circular debts (A→B→C→A, §5.6) net to zero and disappear. This was checke
 - **Auth:** Auth.js v5, with Google OAuth and a guest credentials provider (JWT sessions).
 - **UI:** Tailwind CSS v4 · shadcn/ui component structure on Base UI primitives · lucide icons · Bricolage Grotesque (Google Fonts via `next/font`).
 - **Charts:** Recharts. **Map:** Leaflet + react-leaflet with OpenStreetMap tiles. **Place search:** Photon (komoot).
-- **Realtime:** Server-Sent Events + Postgres LISTEN/NOTIFY.
+- **Realtime:** Server-Sent Events (Postgres LISTEN/NOTIFY across instances, optional).
 - **AI:** Claude Opus 5.5 via the Anthropic TypeScript SDK (`@anthropic-ai/sdk`) with structured outputs, for stop ideas only.
 - **Testing:** Vitest for the money engine and the AI-ideas helpers (43 tests), with ESLint and Prettier.
 
@@ -231,7 +231,9 @@ Useful scripts:
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | yes | PostgreSQL connection string. |
+| `DATABASE_URL` | yes | PostgreSQL connection string. On Neon, the pooled one (host ends in `-pooler`). |
+| `DATABASE_URL_UNPOOLED` | no | Direct connection for migrations (Neon). Falls back to `DATABASE_URL`. |
+| `REALTIME_FANOUT` | no | `local` (default, one server instance) or `postgres` (LISTEN/NOTIFY between instances). |
 | `AUTH_SECRET` | yes | Secret for signing sessions (`npx auth secret`). |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Google OAuth client. Without them the Google button is hidden and guest sign-in still works. Redirect URI: `<site>/api/auth/callback/google`. |
 | `ANTHROPIC_API_KEY` | no | Claude API key for AI stop ideas. Without it the Ideas sheet says AI ideas aren't set up; everything else works. |
@@ -252,20 +254,23 @@ All external services are optional, and only Claude needs a key. The core app (t
 
 ## Deployment (Azure)
 
-The live site runs on **Azure App Service** (Linux, Node 24, B1) with **Azure Database for PostgreSQL Flexible Server** (PostgreSQL 18, Burstable B1ms), both in India South Central. Everything is created by one re-runnable script, and every deploy is one command.
+The live site runs on **Azure App Service** (Linux, Node 24, Free F1 plan, India South Central) with **Neon** serverless Postgres (PostgreSQL 18, free plan, Singapore). Both are free, which suits a hackathon's traffic. The web app is created by one re-runnable script, and every deploy is one command.
+
+The Neon project is linked with `neon init` (config in [`neon.ts`](neon.ts)); `neon env pull` writes its two addresses to `.env.local`.
 
 ```bash
 az login
-bash infra/azure/provision.sh   # resource group, database, firewall, plan, web app, app settings
+bash infra/azure/provision.sh   # resource group, plan, web app, app settings
 bash scripts/azure/deploy.sh    # build the committed HEAD on Linux, upload, wait for /api/health
 ```
 
-- **Secrets** reach Azure only as App Service settings. `provision.sh` reads the database password and `AUTH_SECRET` from a file outside the repo, and the optional Google and Anthropic keys from `.env.local`. It never prints them. The package refuses to build if any `.env` file would be included.
-- **Database access:** the firewall admits only the web app's own outbound addresses, not "all Azure services". Connections use TLS.
+- **Secrets** reach Azure only as App Service settings. `provision.sh` reads the Neon addresses and `AUTH_SECRET` from a file outside the repo, and the optional Google and Anthropic keys from `.env.local`. It never prints them. The package refuses to build if any `.env` file would be included.
+- **Database:** app queries use Neon's pooled address (PgBouncer, so prepared statements are off); migrations use the direct one. Connections use TLS with channel binding. Idle connections close after 20 s so the database can scale to zero.
 - **Build:** [`scripts/azure/package.sh`](scripts/azure/package.sh) builds on Linux (WSL on Windows), so native modules match App Service. It zips Next's standalone server, its static files, and a small migration runner.
 - **Start:** [`scripts/azure/startup.sh`](scripts/azure/startup.sh) applies any new migrations from [`drizzle/`](drizzle/) first and starts the server only if they succeed, so new code never runs on an old schema.
-- **Health:** App Service probes [`/api/health`](src/app/api/health/route.ts), which checks the database and reports the deployed commit. `deploy.sh` waits until the site reports the new release.
-- **One instance:** live presence ("who's viewing") is kept in memory, so the plan runs a single instance. Change events between users go through Postgres LISTEN/NOTIFY.
+- **Health:** [`/api/health`](src/app/api/health/route.ts) checks the database and reports the deployed commit. `deploy.sh` waits until the site reports the new release. There is no App Service health probe: it would call the database every minute and keep it awake.
+- **Cold starts:** the Free plan has no Always On, so after about 20 idle minutes the app sleeps and the next visit takes roughly 20–40 s to start. Neon wakes in under a second. The Free plan allows 60 CPU minutes a day.
+- **One instance:** live presence ("who's viewing") and change events are kept in memory, so the plan runs a single instance. A listener held open for LISTEN/NOTIFY would stop Neon from ever sleeping, so that is off unless `REALTIME_FANOUT=postgres`.
 - **Google sign-in** needs the site added to the OAuth client: authorised JavaScript origin `https://tripsplit-app.azurewebsites.net`, redirect URI `https://tripsplit-app.azurewebsites.net/api/auth/callback/google`.
 
 ## Project structure
@@ -278,7 +283,8 @@ src/
   server/              server actions, auth/session guards, realtime, geocoding, AI stop ideas, demo seed
   db/                  Drizzle schema and client
 drizzle/               SQL migrations
-infra/azure/           provision.sh: every Azure resource, re-runnable
+infra/azure/           provision.sh: the Azure web app and its settings, re-runnable
+neon.ts                Neon project config (neon init)
 scripts/azure/         package, deploy and startup scripts, migration runner
 docs/                  problem statement, requirements checklist, design system, progress log, screenshots, demo video
 ```

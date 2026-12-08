@@ -10,10 +10,16 @@ Times are IST, 8 Dec 2026. The deadline is 18:00 today.
   - Branding: privacy policy `https://tripsplit-app.azurewebsites.net/privacy`, then publish the app. It is in Testing mode now, so only listed test users can sign in with Google. Guest sign-in works for everyone.
 - **GitHub:** push the repository and link it from the submission (PDF §4.7.1). Nothing has been pushed.
 - **`GEMINI_API_KEY`** in `.env.local` is no longer used and can be deleted.
-- **Azure cost:** about US$30 a month (App Service B1 ≈ $13, PostgreSQL B1ms + 32 GB ≈ $17). Delete `rg-tripsplit` after judging to stop it.
+- **Hosting cost:** nothing. App Service Free (F1) + Neon free plan. The first visit after ~20 idle minutes waits for the app to start (about 20–40 s). Delete `rg-tripsplit` and the Neon project after judging if you like.
+- **Local `.env.local` now points at Neon** (the same database as the live site). The old local Postgres address is in `../tripsplit-secrets/env.local.backup-before-neon`.
 
 ## Decisions
-- **Azure (8 Dec):** App Service (Linux B1, Node 24) + PostgreSQL Flexible Server 18 (B1ms), the same pattern as the owner's EduFront app, in the same subscription.
+- **Free hosting (8 Dec, later):** the owner didn't want to pay ~US$30 a month. The database moved to Neon's free Postgres (project `tripsplit`, Singapore, PG 18) and the plan to Free F1; the Azure database was deleted.
+  - Pooled address for the app (prepared statements off), direct address for migrations; idle connections close after 20 s so Neon scales to zero.
+  - LISTEN/NOTIFY is now opt-in (`REALTIME_FANOUT=postgres`): an always-open listener would keep Neon awake and use up its free compute. One instance doesn't need it.
+  - No health probe (it would query the database every minute). Always On isn't available on F1.
+  - A session cookie whose user no longer exists (the database was replaced) is treated as signed out instead of failing.
+- **Azure (8 Dec):** App Service (Linux B1, Node 24) + PostgreSQL Flexible Server 18 (B1ms), the same pattern as the owner's EduFront app, in the same subscription. Replaced the same day by F1 + Neon (above).
   - Region India South Central (Hyderabad): Central India refused every new small database that day (`SkuNotAvailable` in all three zones).
   - One instance, because live presence is kept in memory.
   - Migrations run at startup (`scripts/azure/startup.sh`) and the server starts only if they succeed.
@@ -93,6 +99,7 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
   - Demo copy opened in one click. Realtime change events arrived through App Service immediately (raw EventSource check). Presence showed the other user.
   - AI ideas: Jaipur fetched from Azure in about 15 s, then Delhi, Ajmer, Pushkar and Udaipur; all five now open from the cache in 0.5 s.
   - Every §5 case re-checked live with two separate browsers (see `docs/REQUIREMENTS.md` 10.4).
+- **After the move to F1 + Neon (8 Dec):** migrations applied to Neon; 43 tests and the build pass; locally and live, the demo opened (balance ₹8,978.33), a second guest claimed Riya's spot and saw "1 other here", and an idea Aman added to the notes appeared on Riya's open page. AI ideas for the five demo stops were fetched again into Neon (≈ 11–13 s each) and open from the cache in 0.5 s.
 
 ### Docs
 - `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
