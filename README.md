@@ -28,8 +28,6 @@ It is built for the trips that break simple bill-splitters:
 
 More screenshots are in [`docs/screenshots/`](docs/screenshots/): landing, expenses, insights, people, at desktop and phone sizes.
 
-**Demo video:** [`tripsplit-demo.webm`](https://github.com/frhnx11/tripsplit/releases/download/v1.0/tripsplit-demo.webm) (a release asset, to keep the repository small) is a 90-second captioned walkthrough of the demo trip: route, adding an expense, balances and the "why" breakdown, the people timeline, and closing the trip for the final report.
-
 ---
 
 ## Submission summary
@@ -310,15 +308,14 @@ Then open <http://localhost:3000/demo> for the pre-filled trip, or sign in as a 
 
 Useful scripts:
 
-| Script                                                                  | What it does                                                                                                                       |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                           | Development server                                                                                                                 |
-| `npm run build && npm start`                                            | Production build and server (`output: "standalone"`, ready for a container)                                                        |
-| `npm test`                                                              | Unit tests (money engine, trip assistant, AI-ideas helpers)                                                                        |
-| `npm run typecheck` · `npm run lint`                                    | Type checks and lint                                                                                                               |
-| `npm run db:migrate` · `npm run db:studio`                              | Apply migrations · browse the database                                                                                             |
-| `node scripts/screenshots.mjs docs/screenshots http://localhost:3000`   | Re-take the README screenshots (needs Chrome and a running app)                                                                    |
-| `node scripts/demo-video.mjs <out.webm> http://localhost:3000 <ffmpeg>` | Re-record the demo video (needs Chrome, ffmpeg with VP9, and a running app; it adds an expense to a fresh demo copy and closes it) |
+| Script                                                                | What it does                                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`                                                         | Development server                                                          |
+| `npm run build && npm start`                                          | Production build and server (`output: "standalone"`, ready for a container) |
+| `npm test`                                                            | Unit tests (money engine, trip assistant, AI-ideas helpers)                 |
+| `npm run typecheck` · `npm run lint`                                  | Type checks and lint                                                        |
+| `npm run db:migrate` · `npm run db:studio`                            | Apply migrations · browse the database                                      |
+| `node scripts/screenshots.mjs docs/screenshots http://localhost:3000` | Re-take the README screenshots (needs Chrome and a running app)             |
 
 ### Environment variables
 

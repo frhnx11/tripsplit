@@ -108,7 +108,6 @@ Two sessions were used, `localhost` and `127.0.0.1`, as different people.
 
 - `README.md` covers everything §8.2 asks for, including declared libraries and screenshots.
 - `docs/REQUIREMENTS.md`: every line is ☑ except the owner-excluded items.
-- Demo video (PDF §8.3): the `tripsplit-demo.webm` release asset (moved out of the repository on 8 Dec to stay under the 10 MB limit), 90 seconds, captioned, recorded from the production build by `scripts/demo-video.mjs`. Sampled frames reviewed by eye.
 
 ### Commits
 
@@ -116,7 +115,7 @@ Local only, never pushed. The secrets scan of the tree and the full history is c
 
 ## Final summary
 
-Every requirement in `docs/REQUIREMENTS.md` is built and verified, and the app is live at https://tripsplit-app.azurewebsites.net with every §5 case re-checked there. The code is public at https://github.com/frhnx11/tripsplit. The AI stop ideas (§9 step 8) were added on 8 Dec with the owner. The optional demo video is done. Checks at the final commit:
+Every requirement in `docs/REQUIREMENTS.md` is built and verified, and the app is live at https://tripsplit-app.azurewebsites.net with every §5 case re-checked there. The code is public at https://github.com/frhnx11/tripsplit. The AI stop ideas (§9 step 8) were added on 8 Dec with the owner. Checks at the final commit:
 
 - `npm run typecheck`, `npm run lint` and `npm test` (43 passing) are clean.
 - `npm run build` succeeds, and the production server was run and clicked through.
