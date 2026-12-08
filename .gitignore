@@ -48,3 +48,7 @@ next-env.d.ts
 # Azure deploy packages (scripts/azure/deploy.sh)
 /dist/
 .neon
+
+# Large media lives outside the repo (10 MB limit): demo video is a GitHub release asset
+/docs/demo/
+*.pdf

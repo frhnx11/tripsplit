@@ -20,6 +20,7 @@ import { Progress } from "@/components/ui/progress";
 import { TRAVEL_MODE_SHORT } from "@/lib/constants";
 import { dayNumber, formatDateRange, pluralise, timeAgo } from "@/lib/format";
 import { cn } from "cn";
+import { AssistantCard } from "./assistant-card";
 import { BalanceChip, SectionTitle } from "./bits";
 import { ExpenseRow } from "./expense-row";
 import { useTrip } from "./trip-provider";
@@ -317,6 +318,7 @@ export function Overview({ activity }: { activity: ActivityItem[] }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-7">
           <HeroBalance />
+          <AssistantCard />
           <section className="rounded-3xl border-2 border-ink bg-paper p-4 shadow-pop-sm">
             <SectionTitle
               action={
